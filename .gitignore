@@ -1,0 +1,14 @@
+node_modules/
+.runtime/
+dist/
+public/monaco/
+.env*
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+*.p12
+*.pem
+*.key
+node_modules
