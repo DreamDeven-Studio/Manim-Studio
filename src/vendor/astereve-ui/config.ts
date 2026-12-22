@@ -1,0 +1,3 @@
+// Generated from tokens.json.
+export const states = {"errorColor":"#e7bbaa","busyLabel":"正在验证…","idleLabel":"登录并继续"} as const;
+export const layout = {"cardWidth":498,"boxSizing":"border-box","paddingX":38,"paddingY":32,"cardRadius":24,"cardBorder":1,"controlHeight":48,"controlRadius":10,"controlPaddingX":14,"logoSize":76,"logoRadius":19,"titlebarHeight":35,"titlebarControlsWidth":140,"pagePaddingX":24,"pagePaddingY":48,"mobileBreakpoint":560,"mobilePadding":18,"mobileCardPaddingX":22,"mobileCardPaddingY":25,"titlebarPaddingX":14,"scrollbarWidth":8,"scrollbarRadius":4,"scrollbarMinHeight":24} as const;

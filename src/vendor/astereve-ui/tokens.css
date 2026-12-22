@@ -1,0 +1,18 @@
+/* Generated from tokens.json. Do not edit. */
+.ae-login{--ae-cardWidth:498px;--ae-paddingX:38px;--ae-paddingY:32px;--ae-cardRadius:24px;--ae-cardBorder:1px;--ae-controlHeight:48px;--ae-controlRadius:10px;--ae-controlPaddingX:14px;--ae-logoSize:76px;--ae-logoRadius:19px;--ae-titlebarHeight:35px;--ae-titlebarControlsWidth:140px;--ae-pagePaddingX:24px;--ae-pagePaddingY:48px;--ae-mobileBreakpoint:560px;--ae-mobilePadding:18px;--ae-mobileCardPaddingX:22px;--ae-mobileCardPaddingY:25px;--ae-titlebarPaddingX:14px;--ae-scrollbarWidth:8px;--ae-scrollbarRadius:4px;--ae-scrollbarMinHeight:24px;--ae-brandBottom:30px;--ae-logoBottom:23px;--ae-titleBottom:10px;--ae-subtitleBottom:32px;--ae-labelBottom:9px;--ae-passwordTop:20px;--ae-statusTop:12px;--ae-statusBottom:12px;--ae-statusMinHeight:20px;--ae-registerTop:20px;--ae-registerBottom:28px;--ae-footerTop:18px;--ae-footerLineGap:4px;--ae-brandSuffixLeft:8px;--ae-focusWidth:2px;--ae-focusOffset:4px;--ae-inputFocusWidth:3px;--ae-disabledOpacity:0.5;font-family:"Segoe UI","Microsoft YaHei",sans-serif;}
+[data-ae-brand="manim"]{--ae-background:#100e16;--ae-card:#1b1723;--ae-glow:#302047;--ae-text:#f5f1fc;--ae-label:#eee8f7;--ae-muted:#aaa0b8;--ae-inputBorder:#3b3349;--ae-accent:#b89afa;--ae-accentHover:#cbb2ff;--ae-accentText:#201431;--ae-focus:#dbc7ff;}
+[data-ae-brand="yizhen"]{--ae-background:#080e13;--ae-card:#151f23;--ae-glow:#153c36;--ae-text:#f1f7f6;--ae-label:#edf3f0;--ae-muted:#98abae;--ae-inputBorder:#304440;--ae-accent:#61dec2;--ae-accentHover:#89ead5;--ae-accentText:#08231d;--ae-focus:#baf6e9;}
+[data-ae-brand="jingxun"]{--ae-background:#090b15;--ae-card:#141d2a;--ae-glow:#183b59;--ae-text:#f1f5fc;--ae-label:#e8eef8;--ae-muted:#9aaac0;--ae-inputBorder:#2c3d54;--ae-accent:#7ebaff;--ae-accentHover:#a4ceff;--ae-accentText:#0c2038;--ae-focus:#c8e2ff;}
+.ae-login{--ae-brand-size:13px;--ae-brand-weight:400;--ae-brand-line:20px;--ae-brand-spacing:3px;}
+.ae-login{--ae-brandSuffix-size:11px;--ae-brandSuffix-weight:400;--ae-brandSuffix-line:20px;--ae-brandSuffix-spacing:2px;}
+.ae-login{--ae-title-size:27px;--ae-title-weight:700;--ae-title-line:33px;--ae-title-spacing:-0.5px;}
+.ae-login{--ae-subtitle-size:14px;--ae-subtitle-weight:400;--ae-subtitle-line:21px;--ae-subtitle-spacing:0px;}
+.ae-login{--ae-label-size:13px;--ae-label-weight:400;--ae-label-line:20px;--ae-label-spacing:0px;}
+.ae-login{--ae-input-size:14px;--ae-input-weight:400;--ae-input-line:20px;--ae-input-spacing:0px;}
+.ae-login{--ae-button-size:14px;--ae-button-weight:700;--ae-button-line:20px;--ae-button-spacing:0px;}
+.ae-login{--ae-link-size:13px;--ae-link-weight:400;--ae-link-line:20px;--ae-link-spacing:0px;}
+.ae-login{--ae-status-size:13px;--ae-status-weight:400;--ae-status-line:21px;--ae-status-spacing:0px;}
+.ae-login{--ae-footer-size:12px;--ae-footer-weight:400;--ae-footer-line:20px;--ae-footer-spacing:0px;}
+.ae-login{--ae-titleMobile-size:24px;--ae-titleMobile-weight:700;--ae-titleMobile-line:30px;--ae-titleMobile-spacing:-0.5px;}
+.ae-login{--ae-cardBorderColor:#ffffff12;--ae-footerBorderColor:#ffffff10;--ae-shadow:0 24px 90px #0004;--ae-error:#e7bbaa;--ae-glowX:25%;--ae-glowY:10%;--ae-glowStop:50%;}
+@media(max-width:560px){.ae-login{padding:var(--ae-mobilePadding)}.ae-login-card{padding:var(--ae-mobileCardPaddingY) var(--ae-mobileCardPaddingX);width:100%}.ae-login h1{font-size:var(--ae-titleMobile-size);line-height:var(--ae-titleMobile-line)}}

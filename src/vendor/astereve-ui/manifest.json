@@ -1,0 +1,19 @@
+{
+  "version": "1.2.2",
+  "schemaVersion": 1,
+  "adapter": "react",
+  "files": {
+    "config.ts": "89cf4f8dbb0f70593211c33d63f41b86b730c90a5901f9c0e74f197381b7cbb5",
+    "login.css": "c9929da2af9c5e00f2f5cd5708d54086bf6bc4c87f900f2409d94f41c3c55c93",
+    "LoginShell.tsx": "968b2b6aff45c9dfebfa42915fb1389c6fe2089fbd163ddbdf110e8d7f4bd2f1",
+    "tokens.css": "a463b66a3d105ae92269924645cf24432ec1ac40d70d82b39c6bca093f9f497f",
+    "verify.cjs": "e70548ff9f43ead7f88a6a5bfa6fd78566de9955b6a5730877e1530acc9e318c",
+    "window-controls.css": "18dc85e819e7ef4c15850424f8c4d0b610da407944c3f9864dcba884372e710a",
+    "WindowControls.tsx": "20c101b76bb9c30e1fcc4f845219e7ca529ddbcec3f7d7e8ed2385aafb8dbe5b",
+    "workspace-tokens.css": "867c00be8d8a936ac468f72fdfbcc62590628eff105981ac3210db1b4122194d",
+    "workspace.css": "326b3ba287edd327d51ac7287544d4fd4c4cf8213922e297d9cc95eb7220cd7c",
+    "WorkspaceComponents.tsx": "0bc5ee832b604225a537bbc636d3f29e62716d29377467d0e6489d89283dad29",
+    "WorkspaceShell.tsx": "d7cdd331571f83be02cbf2d3b8748c254987fa66e0c45d1ecdbf506aecf99119",
+    "tokens.json": "077ea0f467e8f7e914a8ec9da91f80e05eaef15751ab96c5e7b31a8e11ecf8cb"
+  }
+}
