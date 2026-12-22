@@ -1,0 +1,159 @@
+/* Reserve the search shortcut and count slots across search, empty, error and trash states. */
+.project-home .project-hero > div:first-child { min-width: 0; }
+.project-home .project-hero h1,
+.project-home .project-folder-breadcrumb strong,
+.project-home .trash-row span,
+.project-home .project-card-body span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.project-home .project-hero-actions > button { min-width: 128px; }
+.project-home .project-tabs { flex: none; width: max-content; display: grid; grid-template-columns: repeat(3, 1fr); }
+.project-home .project-tabs button { position: relative; text-align: center; color: #aaaab1; white-space: nowrap; }
+.project-home .project-tabs button.selected { color: #f0f0f2; }
+.project-home .project-tabs button:hover { background-color: #303035; }
+.project-trash-count {
+  position: absolute;
+  inset-inline-start: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: #aba3bd;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.project-filters {
+  display: grid;
+  grid-template-columns: 60px 98px minmax(170px, clamp(212px, 18vw, 290px));
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.project-result-count {
+  height: 30px;
+  line-height: 30px;
+  color: #a5a5ad;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.project-result-count button {
+  background: none;
+  border: 0;
+  color: #ffc079;
+  font-size: 11px;
+  cursor: pointer;
+}
+.project-sort {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #252526;
+  color: #d7d7dc;
+  padding: 0 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.project-sort:disabled { color: #909099; cursor: default; }
+.project-home .search-box { width: 100%; min-width: 0; padding: 0 6px 0 9px; color: #a4a4ac; }
+.project-home .search-box input { font-size: 12px; }
+.project-home .search-box input::placeholder { color: #9999a1; }
+.project-home .search-box > svg { flex: none; }
+.project-search-end {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 24px;
+}
+.project-search-end kbd { font-family: inherit; font-size: 11px; line-height: 1.2; white-space: nowrap; }
+.project-search-end button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  color: #dedee1;
+  background: transparent;
+  cursor: pointer;
+}
+.project-search-end button:hover { background: #38383a; }
+.project-home :is(.project-card, button, select):focus-visible { outline: 2px solid #b89afa; outline-offset: 2px; }
+.project-home .project-card { display: flex; flex-direction: column; }
+.project-home .project-card .project-thumb { flex: none; }
+.project-home .project-card .project-card-body { flex: 1; }
+.project-home .project-actions { opacity: .7; }
+.project-home .project-card:is(:focus-within, :hover) .project-actions { opacity: 1; }
+.project-home .project-card .project-card-body strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 19px;
+}
+.project-home .project-card-body span { color: #9e9ea6; }
+.project-home .project-folder-breadcrumb > :not(strong),
+.project-home .trash-row :is(svg, small, button) { flex: none; white-space: nowrap; }
+.project-home .trash-row > div { min-width: 0; }
+.project-home .trash-row { gap: 10px; }
+.project-home .trash-row small { color: #a5a5ad; font-size: 11px; }
+/* Keep the same content origin for lists with different card/row padding. */
+.project-home .project-browser > :is(.project-grid,.trash-list):has(> .empty-projects) {
+  padding: 4px 0 16px;
+}
+.project-home .empty-projects :is(strong,span) { width: 100%; text-align: center; line-height: 17px; }
+.project-home .empty-projects svg { box-sizing: content-box; padding: 9px; }
+.project-home .empty-projects span { font-size: 11px; color: #9e9ea6; }
+@media (max-width: 760px) {
+  .project-home .project-toolbar { gap: 10px; }
+  .project-filters { grid-template-columns: 60px 98px minmax(0, 1fr); }
+  .project-result-count { text-align: start; }
+}
+@media (max-width: 480px) {
+  .project-filters { grid-template-columns: minmax(0, 1fr) 98px; }
+  .project-filters .search-box { grid-column: 1 / -1; }
+  .project-home .project-hero-actions > button { flex: 1; min-width: 0; padding: 0 6px; }
+  .project-home .project-tabs button { padding-inline: 7px; }
+  .project-home .project-actions select { min-width: 0; flex: 1 1 auto; }
+  .project-home .project-actions button { flex: none; }
+}
+
+/* Brand artwork is shared with the login window and Dock. */
+.titlebar .brand img.brand-mark { width:26px; height:26px; flex:none; border:0; background:none; box-shadow:none; object-fit:contain }
+.project-home .project-hero {flex:none; align-items:center; margin:0 0 18px; gap:16px}
+.project-home .project-hero h1 {font-size:25px; font-weight:600; margin:0; line-height:36px}
+.project-home .project-hero-actions > button {border-radius:7px}
+.project-home .project-hero-actions > .primary-action {background:#7952c4; border-color:#936dde}
+.project-home .project-hero-actions > .primary-action:hover:not(:disabled) {background:#8962d5}
+.project-home .project-browser.panel {background:transparent; border:none; min-height:240px; box-shadow:none}
+.project-home .project-browser .project-toolbar {padding-inline:0; border-top:1px solid #ffffff13; border-bottom:0; background:transparent; min-height:58px}
+.project-home .project-browser .project-grid {padding:4px 0 16px; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
+.project-home .project-grid .project-card {border-radius:10px; border:1px solid #ffffff13; background:#242426; box-shadow:none}
+.project-home .project-grid .project-card:hover {background:#29292c; border-color:#8c70b9}
+.project-home .project-grid .project-card-body {gap:9px; padding:11px 13px 10px}
+.project-home .project-card .project-actions {gap:3px; align-items:center}
+.project-home .project-card .project-actions select {margin-right:auto; max-width:min(105px,calc(100% - 146px)); font-size:11px; height:25px; order:-1; border:1px solid #ffffff1c; border-radius:5px}
+.project-home .project-card .project-actions button {width:24px; height:25px; border-radius:4px}
+.project-home .project-card .project-kind {background:#12121a9e; color:#dad6e4; border:none; border-radius:4px; font-size:9px; letter-spacing:.05em}
+.project-home .project-card .empty-thumb {position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 105%,#4b327b66,transparent 72%),repeating-radial-gradient(ellipse at 50% 120%,#b9a3ff10 0 1px,transparent 1px 14px),#11101e}
+.project-home .project-card .empty-thumb img {width:29%; height:auto; object-fit:contain; filter:drop-shadow(0 5px 18px #7541d662)}
+@media(max-width:1110px) {
+ .project-home .project-browser .project-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:870px) {
+ .project-home .project-browser .project-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:610px) {
+ .project-home .project-hero {flex-direction:row; justify-content:space-between}
+}
+@media(max-width:609px) {
+ .project-home .project-hero {align-items:stretch}
+ .project-home .project-browser .project-grid {grid-template-columns:1fr}
+}
+
+.project-home .project-grid .project-card-body strong {display:block; height:19px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.project-home .project-grid .project-actions {opacity:1}
+.project-home .project-actions button:not(:hover):not([aria-pressed=true]) {color:#a6a4af}
+.project-home .project-tabs button, .project-home .project-filters :is(select,.search-box) {border-radius:6px}
+.project-home .project-tabs button.selected {background:#3b324a; color:#e3d6fd}
+.project-home .project-hero-actions > button:is(.primary-action,.cancel-button) {border-radius:7px}

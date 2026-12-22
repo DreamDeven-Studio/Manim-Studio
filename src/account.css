@@ -1,0 +1,31 @@
+.ae-account-status{position:fixed;right:18px;bottom:10px;z-index:10000;display:flex;gap:10px;align-items:center;background:#252526ef;padding:6px 10px;border-radius:4px;color:#b6bfd3;font-size:11px}.ae-account-status button{background:none;border:0;color:#b89afa;cursor:pointer}
+
+.ae-account-status{top:auto;bottom:10px;transition:opacity .25s ease,visibility .25s ease}.ae-account-status.notice-hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+/* Preserve shared card proportions; only fit the complete card to this window. */
+.ae-login[data-ae-brand="manim"] {
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 20px 20px;
+  scroll-padding: 48px 0 16px;
+}
+.ae-login[data-ae-brand="manim"] .ae-login-card {
+  flex: none;
+  width: 498px;
+  padding: var(--ae-paddingY) var(--ae-paddingX);
+  zoom: var(--login-fit, 1);
+}
+.ae-login[data-ae-brand="manim"] h1 {
+  font-size: var(--ae-title-size);
+  line-height: var(--ae-title-line);
+}
+.ae-login[data-ae-brand="manim"] .ae-window-titlebar { position: fixed; }
+.ae-login[data-ae-brand="manim"][data-scrollable="false"] { overflow-y: hidden; }
+.ae-login[data-ae-brand="manim"][data-scrollable="false"]::-webkit-scrollbar { display: none; }
+
+.ae-login[data-ae-brand="manim"] .ae-login-message {
+  min-height: max(var(--ae-statusMinHeight), var(--ae-status-line));
+}

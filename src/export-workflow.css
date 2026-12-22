@@ -1,0 +1,50 @@
+/* Reserve controls and feedback across formats, validation, and progress changes. */
+.export-dialog.studio-export {
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  display: flex;
+  flex-direction: column;
+  padding-inline: 16px;
+}
+.studio-export > .dialog-heading, .studio-export > .dialog-actions { flex: none; }
+.studio-export .dialog-heading > div, .studio-export .export-field select, .studio-export .export-size-row label { min-width: 0; }
+.studio-export .dialog-heading > div > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-export .dialog-heading svg { flex: none; }
+.studio-export .export-dialog-body { min-height: 0; overflow: auto; gap: 13px; padding: 15px 3px 4px 0; }
+.studio-export .export-size-hint { margin: -9px 0 0 122px; color: #a2a2a2; font-size: 11px; line-height: 16px; min-height: 16px; }
+.studio-export .export-size-hint[data-invalid="true"] { color: #f48771; }
+.studio-export .export-size-row input[aria-invalid="true"] { border-color: #da7465; }
+.studio-export .export-size-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.studio-export .export-field small, .studio-export .export-transparent small { color: #aaa; min-height: 1.45em; }
+.studio-export .export-transparent > span { min-width: 0; }
+.export-dialog.studio-export .primary-action:disabled { background: #333; border-color: #444; color: #999; cursor: default; }
+@media (max-width: 510px) {
+  .export-dialog.studio-export { padding-inline: 12px; }
+  .studio-export .export-field { grid-template-columns: 50px minmax(0,1fr); column-gap: 7px; }
+  .studio-export .export-size-row { padding-left: 57px; }
+  .studio-export .export-transparent, .studio-export .export-size-hint { margin-left: 57px; }
+  .studio-export .export-transparent small, .studio-export .export-field small { min-height: 2.9em; }
+  .studio-export .export-choice-row button { min-width: 0; padding-inline: 0; font-size: 10px; }
+}
+@media (max-width: 365px) {
+  .studio-export .export-field { grid-template-columns: minmax(0,1fr); }
+  .studio-export .export-field small { grid-column: 1; }
+  .studio-export .export-size-row { padding-left: 0; }
+  .studio-export .export-transparent, .studio-export .export-size-hint { margin-left: 0; }
+}
+.sidebar-export-list > button.export-history-row, .export-list > button.export-history-row {
+  min-width: 0;
+  grid-template-columns: 18px minmax(0,1fr) minmax(0,auto);
+}
+.sidebar-export-list, .export-list { grid-template-columns: minmax(0,1fr); }
+.export-list button.export-history-row > div, .export-history-row strong, .export-history-row span, .export-history-row em {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.export-list button.export-history-row strong { font-size: 12px; }
+.export-list button.export-history-row span, .export-list button.export-history-row em { font-size: 10px; }
+.export-list button.export-history-row span { color: #aaa; }
+.export-complete-toast.failed { border-color: #714740; background: #342727; color: #f4d1ca; }
+.export-complete-toast.failed span { color: #ffc3b8; }
+.export-complete-toast.failed > button:not(.icon-button) { border-color: #925a50; background: #492d2a; color: #ffd3cb; }
+.export-complete-toast:is(.failed,.completed) > button:not(.icon-button) { width: 82px; white-space: nowrap; }

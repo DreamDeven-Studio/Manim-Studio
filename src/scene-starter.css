@@ -1,0 +1,117 @@
+.project-create-dialog .project-blank-form { overflow:auto; scrollbar-gutter:stable; padding-right:4px; }
+.project-create-dialog .project-blank-form > * { flex:none }
+.project-create-dialog .dialog-actions .save-button { width:112px; white-space:nowrap }
+.project-create-dialog .starter-error { height:22px; line-height:22px; font-size:11px; color:#ec998e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.starter-picker { color:#cacaca; margin:0 6px 0 0; container-type:inline-size }
+.starter-options, .starter-ratios { display:grid; gap:4px; grid-template-columns:repeat(4,minmax(0,1fr)) }
+.starter-picker button { color:#ccc; cursor:pointer; border:1px solid #444; border-radius:3px; font:inherit; font-size:12px; background:#29292b; padding:0 4px; min-width:0; height:31px; white-space:nowrap }
+.starter-picker button:hover:not(:disabled) { background:#343437; color:white }
+.starter-picker button[aria-pressed=true] { background:#443459; border-color:#9573c6; color:#faf8ff }
+.starter-gallery,.starter-detail { height:213px; display:grid; align-items:center; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.starter-gallery button { padding:0; overflow:hidden; height:auto; text-align:left; background:#202022 }
+.starter-gallery button:hover { border-color:#9478bc }
+.starter-gallery img { width:100%; aspect-ratio:16/9; display:block; object-fit:cover }
+.starter-gallery span { display:flex; padding:10px; justify-content:space-between; align-items:center; white-space:normal }
+.starter-gallery small,.starter-copy small { font-size:11px; color:#aaa }
+.starter-detail { grid-template-columns:minmax(0,1.64fr) minmax(186px,1fr); gap:18px }
+.starter-screen { position:relative; width:100%; aspect-ratio:16/9; background:#222; border:1px solid #373737 }
+.starter-screen video { width:100%; height:100%; display:block; position:absolute; inset:0 }
+.starter-screen button { position:absolute; bottom:6px; left:6px; height:25px; width:28px; display:grid; place-items:center; background:#181819cc }
+.starter-copy strong { display:block; font-size:16px; font-weight:550; margin-bottom:6px; color:#eee }
+.starter-copy p { margin:14px 0; line-height:1.65; font-size:12px; min-height:40px; white-space:normal }
+.starter-ratios { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.starter-ratios button { font-size:12px; height:27px; font-variant-numeric:tabular-nums }
+@container (max-width:460px) {
+ .starter-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .starter-gallery,.starter-detail { height:292px }
+ .starter-gallery span {font-size:11px;padding:6px;display:grid}
+ .starter-detail {grid-template-columns:minmax(0,1fr); grid-template-rows:156px 122px; gap:6px}
+ .starter-screen {max-width:270px; margin:auto}
+ .starter-copy strong {font-size:13px;display:inline;margin-right:8px}
+ .starter-copy p {margin:5px 0}
+}
+.storage-rest { display:grid; position:absolute; inset:0; place-items:center; background:#222; overflow:auto; z-index:3; text-align:center; padding:12px; cursor:default; container-type:size }
+.storage-rest > div {display:flex; flex-direction:column; align-items:center; gap:9px; max-width:100%; color:#bcbcbc; font-size:12px}
+.storage-rest img {width:100%; object-fit:contain; height:clamp(0px,calc(100cqh - 110px),460px); min-height:0}
+.storage-rest strong {font-size:13px; color:#eee}
+.storage-rest .cancel-button {min-width:124px;height:28px;display:inline-flex;justify-content:center; align-items:center}
+.storage-rest .storage-actions {display:flex; flex-wrap:wrap;justify-content:center;gap:6px}
+@container (max-height:166px) { .storage-rest img {display:none} }
+/* Keep the primary action accessible even when the preview has to scroll. */
+.project-create-dialog .project-blank-form .dialog-actions {
+  position:sticky; bottom:0; z-index:1; background:#252526; padding:8px 0 0;
+}
+.project-create-dialog .project-blank-form { scroll-padding-bottom:52px }
+.project-create-dialog .project-name-field input { min-width:0; width:100% }
+.project-create-dialog .starter-options {margin-bottom:6px}
+.project-create-dialog .starter-copy p {text-wrap:pretty}
+.project-create-dialog .starter-error:empty {visibility:hidden}
+.preview-tools .hybrid-preview-status {width:105px;justify-content:center;flex:none;overflow:hidden}
+.viewport-message.mac-preview-message .cancel-button {min-width:155px; min-height:31px;justify-content:center}
+@media(max-height:625px) {
+ .project-create-dialog .project-source-field {padding-block:6px}
+ .project-create-dialog .project-name-field {padding-top:4px}
+ .project-create-dialog .starter-error {height:16px;line-height:16px}
+ .project-create-dialog .starter-gallery,.project-create-dialog .starter-detail { height:185px }
+ .project-create-dialog .starter-screen {max-width:314px;margin:auto}
+ @container (max-width:460px) {
+  .project-create-dialog .starter-gallery,.project-create-dialog .starter-detail {height:214px}
+  .project-create-dialog .starter-detail {grid-template-rows:122px 86px}
+  .project-create-dialog .starter-screen {max-width:212px}
+  .project-create-dialog .starter-copy p {min-height:20px}
+ }
+}
+.light-indicator {width:62px;flex:none;white-space:nowrap;font-size:11px;color:#94d5bf;font-weight:400}
+.storage-rest .storage-actions .light-start {background:#68439e;color:#fff;border-color:#9265d0}
+.storage-rest .storage-actions .light-start:hover {background:#8153bf}
+@container (max-width:410px) {
+  .storage-rest .storage-actions .cancel-button { min-width:100px; padding:0 6px }
+  .storage-rest img { max-height:calc(100cqh - 142px) }
+}
+@container (max-width:325px) {
+  .storage-rest > div {gap:5px}
+  .storage-rest .storage-actions {gap:4px}
+  .storage-rest .storage-actions .cancel-button {min-width:87px;font-size:11px}
+}
+
+.project-name-dialog.project-create-dialog {width:min(780px,calc(100vw - 32px)); height:min(612px,calc(100dvh - 32px)); border-radius:12px; background:#222225; border-color:#444348}
+.project-create-dialog .project-blank-form .dialog-actions {background:#222225}
+.project-create-dialog .project-source-field .cancel-button {height:28px; padding:0 11px; border:1px solid #47464c; background:#2d2d32; color:#e1e0e6; font-size:12px; border-radius:6px; cursor:pointer}
+.project-create-dialog .project-source-field .cancel-button:hover {background:#38383e}
+.project-name-dialog.project-create-dialog .project-name-field input {height:36px; font:inherit; font-size:13px; border:1px solid #414145; border-radius:6px}
+.project-name-dialog.project-create-dialog .project-name-field input:focus {border-color:#9877d0}
+.project-name-dialog.project-create-dialog .dialog-actions button {height:34px; border-radius:6px; font-size:13px}
+.project-create-dialog .starter-picker {display:grid; grid-template-columns:140px minmax(0,1fr); gap:16px; height:318px; margin:0}
+.project-create-dialog .starter-options {display:grid; grid-template-columns:1fr; grid-template-rows:repeat(9,minmax(0,1fr)); margin:0; gap:3px; min-height:0}
+.starter-picker .starter-options button {display:flex; justify-content:flex-start; align-items:center; gap:10px; font-size:12px; background:transparent; border:1px solid transparent; border-radius:6px; padding:0 7px; height:100%}
+.starter-picker .starter-options button[aria-pressed=true] {background:#46345f; border-color:#7655a5}
+.starter-options button img {width:36px; height:21px; border-radius:3px; object-fit:cover}
+.starter-options button svg {width:36px; color:#ddd1ed}
+.project-create-dialog :is(.starter-detail,.starter-gallery) {height:100%; gap:10px; min-height:0; min-width:0}
+.project-create-dialog .starter-gallery {grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr))}
+.starter-picker .starter-gallery button {height:100%; position:relative; border-radius:8px; border:1px solid #ffffff18; min-height:0}
+.starter-picker .starter-gallery button:hover {border-color:#b596ee}
+.starter-gallery button img {position:absolute; inset:0; height:100%; width:100%; object-fit:cover}
+.starter-gallery button span {position:absolute; bottom:0; width:100%; padding:26px 12px 10px; background:linear-gradient(transparent,#090911e6); color:#fff; font-size:13px; font-weight:550}
+.project-create-dialog .starter-detail {display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 74px; align-items:stretch}
+.project-create-dialog .starter-screen {height:100%; width:100%; background:#0b0b10; border-radius:8px; overflow:hidden; max-width:none; aspect-ratio:auto}
+.starter-picker .starter-copy {position:relative; min-width:0; line-height:22px}
+.starter-picker .starter-copy strong {display:inline; margin-right:10px; font-size:14px}
+.starter-picker .starter-copy p {margin:5px 0 0; font-size:12px; color:#bdbcc5; min-height:0}
+.starter-picker .starter-ratios {position:absolute; right:0; top:0; width:174px}
+.starter-picker .starter-ratios button {height:24px; border-radius:5px}
+.project-create-dialog .project-name-field input,.project-create-dialog .dialog-actions button {border-radius:6px}
+@media (max-height:640px) {
+ .project-create-dialog .starter-picker {height:265px}
+ .starter-options button img {height:18px}
+}
+@container (max-width:545px) {
+ .starter-picker .starter-ratios {position:static; margin-top:4px}
+ .starter-picker .starter-copy p:has(+ .starter-ratios) {display:none}
+ .starter-picker .starter-options button {gap:5px}
+}
+@media (max-width:555px) {
+ .project-create-dialog .starter-picker {grid-template-columns:98px minmax(0,1fr);gap:8px}
+ .starter-picker .starter-options button img,.starter-picker .starter-options button svg {display:none}
+ .starter-picker .starter-gallery button span {font-size:11px;padding-inline:4px}
+}
