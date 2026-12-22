@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Manim Camera Gizmo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:transparent; user-select:none; }
+    #gizmo { position:absolute; inset:2px; filter:drop-shadow(0 2px 5px rgba(0,0,0,.55)); }
+    svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    line { stroke-width:2.4; stroke-linecap:round; }
+    line.x { stroke:#e84957; } line.y { stroke:#6eaa2c; } line.z { stroke:#3287e6; }
+    line.negative { opacity:.48; stroke-width:1.65; }
+    button { position:absolute; display:grid; place-items:center; padding:0; transform:translate(-50%,-50%); border-radius:50%; cursor:pointer; font:700 9px/1 "Cascadia Code",Consolas,monospace; transition:transform .08s ease,filter .08s ease; }
+    button:hover { transform:translate(-50%,-50%) scale(1.13); filter:brightness(1.18); }
+    .positive { width:18px; height:18px; border:0; color:#111; }
+    .negative { width:14px; height:14px; background:rgba(25,28,33,.92); }
+    .x.positive { background:#e84957; } .x.negative { border:1.5px solid #e84957; }
+    .y.positive { background:#6eaa2c; } .y.negative { border:1.5px solid #79b92e; }
+    .z.positive { background:#3287e6; } .z.negative { border:1.5px solid #3287e6; }
+    .center { left:50%; top:50%; width:13px; height:13px; border:1.5px solid #5f89b7; background:rgba(31,38,47,.96); }
+    .center::after { content:""; width:3px; height:3px; border-radius:50%; background:#96bce5; }
+  </style>
+</head>
+<body>
+  <div id="gizmo"><svg viewBox="0 0 88 88" aria-hidden="true"></svg><button class="center" title="重新对准场景中心"></button></div>
+  <script>
+    const root=document.getElementById("gizmo"),svg=root.querySelector("svg"),axes={x:0,y:1,z:2},nodes=[];
+    for(const [axis,index] of Object.entries(axes)) for(const sign of [1,-1]) {
+      const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1","44"); line.setAttribute("y1","44"); line.classList.add(axis); if(sign<0) line.classList.add("negative"); svg.appendChild(line);
+      const button=document.createElement("button"); button.className=`${axis} ${sign>0?"positive":"negative"}`; button.textContent=sign>0?axis.toUpperCase():""; button.title=`${axis.toUpperCase()} 轴 · 点击切换另一面`; button.onclick=()=>window.gizmo.axis(axis); root.appendChild(button);
+      nodes.push({button,line,index,sign});
+    }
+    root.querySelector(".center").onclick=()=>window.gizmo.center();
+    function update(matrix) { if(!Array.isArray(matrix)||matrix.length!==9)return; for(const item of nodes){ const x=44+item.sign*matrix[item.index]*31,y=44-item.sign*matrix[3+item.index]*31,depth=item.sign*matrix[6+item.index]; item.button.style.left=`${x/88*100}%`; item.button.style.top=`${y/88*100}%`; item.button.style.zIndex=String(3+Math.round(depth*2)); item.line.setAttribute("x2",String(x)); item.line.setAttribute("y2",String(y)); } }
+    update([1,0,0,0,1,0,0,0,1]); window.gizmo.onOrientation(update);
+  </script>
+</body>
+</html>

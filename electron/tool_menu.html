@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="stylesheet" href="../dist/fonts/ui-font.css" />
+  <style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; color: #d4d4d4; background: transparent; font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; user-select: none; }
+  .panel { width: 100%; height: 100%; padding: 10px; border: 1px solid #4b4b4b; border-radius: 4px; background: #252525; box-shadow: 0 12px 28px rgba(0,0,0,.48); }
+  h2 { margin: 0 0 8px 2px; color: #ededed; font-size: 13px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  button { height: 67px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 5px; padding: 4px; border: 1px solid transparent; border-radius: 3px; color: #bdbdbd; background: transparent; cursor: pointer; font: 11px "Microsoft YaHei UI", "Segoe UI", sans-serif; }
+  button:hover { border-color: #4d5f70; color: #fff; background: #343a40; }
+  button.active { border-color: #3c769e; color: #fff; background: #2d526b; }
+  svg { width: 29px; height: 24px; overflow: visible; }
+  .p { fill: #315dff; stroke: #fff; stroke-width: .8; }
+  .q { fill: #d93b36; stroke: #fff; stroke-width: .8; }
+  .g { fill: none; stroke: #bfc6cf; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .fill { fill: rgba(64,120,200,.18); }
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <h2>基本工具</h2>
+  <div class="grid">
+    <button data-mode="select" title="移动或选择已有对象"><svg viewBox="0 0 32 26"><path class="g" d="M8 3l11 10-6 1 4 8-3 1-4-8-4 4z"/></svg><span>移动</span></button>
+    <button data-mode="point" title="创建自由点；靠近对象时自动吸附"><svg viewBox="0 0 32 26"><circle class="p" cx="16" cy="13" r="4"/><text x="22" y="8" fill="#7fa6ff" font-size="9">A</text></svg><span>描点</span></button>
+    <button data-mode="segment" title="依次选择两个点；空白处会自动创建点"><svg viewBox="0 0 32 26"><path class="g" d="M6 19L26 7"/><circle class="p" cx="6" cy="19" r="2.7"/><circle class="p" cx="26" cy="7" r="2.7"/></svg><span>线段</span></button>
+    <button data-mode="line" title="通过两个点创建无限直线"><svg viewBox="0 0 32 26"><path class="g" d="M2 22L30 4"/><circle class="p" cx="9" cy="17.5" r="2.5"/><circle class="p" cx="23" cy="8.5" r="2.5"/></svg><span>直线</span></button>
+    <button data-mode="polygon" title="依次取点，再点第一个点闭合"><svg viewBox="0 0 32 26"><path class="g fill" d="M6 21L8 5L26 14Z"/><circle class="p" cx="6" cy="21" r="2.5"/><circle class="q" cx="8" cy="5" r="2.5"/><circle class="p" cx="26" cy="14" r="2.5"/></svg><span>多边形</span></button>
+    <button data-mode="circle" title="先选择圆心，再选择圆上一点"><svg viewBox="0 0 32 26"><circle class="g" cx="16" cy="13" r="10"/><circle class="p" cx="16" cy="13" r="2.5"/><circle class="p" cx="25" cy="9" r="2.5"/></svg><span>圆</span></button>
+    <button data-mode="square" title="选择相邻两个顶点，自动构造正方形"><svg viewBox="0 0 32 26"><path class="g fill" d="M7 4L27 7L24 22L4 19Z"/><circle class="p" cx="7" cy="4" r="2.2"/><circle class="p" cx="27" cy="7" r="2.2"/></svg><span>正方形</span></button>
+    <button data-mode="rectangle" title="选择底边两点，再选择高度"><svg viewBox="0 0 32 26"><path class="g fill" d="M4 7L28 7L28 20L4 20Z"/><circle class="p" cx="4" cy="7" r="2.2"/><circle class="p" cx="28" cy="7" r="2.2"/><circle class="q" cx="28" cy="20" r="2.2"/></svg><span>长方形</span></button>
+  </div>
+</div>
+<script>
+  let current = "select";
+  const render = () => document.querySelectorAll("button").forEach(button => button.classList.toggle("active", button.dataset.mode === current));
+  document.querySelectorAll("button").forEach(button => button.addEventListener("click", () => window.toolMenu.choose(button.dataset.mode)));
+  document.body.addEventListener("mouseenter", () => window.toolMenu.hover(true));
+  document.body.addEventListener("mouseleave", () => window.toolMenu.hover(false));
+  document.addEventListener("keydown", event => { if (event.key === "Escape") window.toolMenu.close(); });
+  window.toolMenu.onOpen(payload => { current = payload?.mode || "select"; render(); });
+</script>
+</body>
+</html>

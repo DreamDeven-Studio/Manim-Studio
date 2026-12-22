@@ -1,0 +1,18 @@
+{
+  "arm64": {
+    "id": "manim-1.7.2-34025031533.1",
+    "arch": "arm64",
+    "size": 295410725,
+    "unpackedSize": 954729262,
+    "sha256": "5d7d958cfa669ee2565c7d92ced022995ce3830f50c8f8fe57c956b053ec51df",
+    "url": "https://yizhen.astereve.com/downloads/runtime/Manim-Runtime-manim-1.7.2-34025031533.1-mac-arm64.tar.gz"
+  },
+  "x64": {
+    "id": "manim-1.7.2-34025031533.1",
+    "arch": "x64",
+    "size": 317613456,
+    "unpackedSize": 1006397959,
+    "sha256": "61d99f8eb777e6429103239b8ce84eb6e2be3a1c37c963a85797dba047455b72",
+    "url": "https://yizhen.astereve.com/downloads/runtime/Manim-Runtime-manim-1.7.2-34025031533.1-mac-x64.tar.gz"
+  }
+}

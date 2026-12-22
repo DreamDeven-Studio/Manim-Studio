@@ -1,0 +1,6 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+exports.replayFingerprint=(project,quality,fontSettings,ignoreScene=false)=>{
+ const hash=crypto.createHash('sha256').update(JSON.stringify(['surface-msaa-v1',process.env.MANIM_STUDIO_MSAA||'4',quality,fontSettings]));let count=0;
+ function walk(folder,relative='') {for(const item of fs.readdirSync(folder,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){if(['.history','.git','__pycache__','.studio-preview','.studio-workbench','.studio-exports'].includes(item.name))continue;const name=relative?relative+'/'+item.name:item.name;if(name.startsWith('.studio/')&&!['.studio/object-keyframes.json','.studio/base-transforms.json'].includes(name)&&!['.studio/assets','.studio/ggb'].some(folder=>name===folder||name.startsWith(folder+'/')))continue;if(ignoreScene&&name==='scene.py')continue;const full=path.join(folder,item.name);if(item.isDirectory())walk(full,name);else{if(!/^\.studio\/assets\/blender\/[a-f0-9]{16}\/frames\/[^/]+\.png$/.test(name)&&++count>5000)throw Error('项目文件过多，无法可靠建立播放缓存');const stat=fs.statSync(full);if(/\.(py|json|yml|yaml)$/i.test(name)){hash.update(name);hash.update(fs.readFileSync(full))}else hash.update(JSON.stringify([name,stat.size,stat.mtimeMs]));}}}
+ walk(project);return hash.digest('hex');
+};

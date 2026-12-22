@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>添加</title>
+  <link rel="stylesheet" href="../dist/fonts/ui-font.css" />
+  <style>
+    :root { color-scheme: dark; font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+    body { display: flex; align-items: flex-start; gap: 4px; padding: 3px; }
+    .menu { width: 248px; height: calc(100vh - 6px); max-height: calc(100vh - 6px); flex: 0 0 248px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #101010; border-radius: 2px; color: #e6e6e6; background: #181818; box-shadow: none; }
+    .submenu { display: none; height: calc(100vh - 90px); max-height: calc(100vh - 90px); margin-top: 84px; }
+    .submenu.open { display: flex; }
+    header { height: 34px; display: flex; align-items: center; padding: 0 11px; border-bottom: 1px solid #343434; color: #bdbdbd; font-size: 13px; }
+    .search { height: 36px; display: flex; align-items: center; gap: 8px; margin: 4px 6px 5px; padding: 0 9px; border: 1px solid #343434; border-radius: 2px; background: #111; }
+    .search::before { content: "⌕"; color: #d7d7d7; font-size: 22px; line-height: 1; transform: rotate(-18deg); }
+    input { width: 100%; border: 0; outline: 0; color: #eee; background: transparent; font: 13px inherit; }
+    .rows { min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 5px; scrollbar-width: thin; scrollbar-color: #555 #202020; }
+    .rows::-webkit-scrollbar { width: 8px; }
+    .rows::-webkit-scrollbar-thumb { border: 2px solid #202020; border-radius: 8px; background: #595959; }
+    button { width: 100%; height: 27px; display: grid; grid-template-columns: 25px 1fr auto; align-items: center; gap: 4px; padding: 0 7px; border: 0; border-radius: 3px; color: #dedede; background: transparent; cursor: default; text-align: left; font: 12px inherit; }
+    button:hover, button.active, button:focus-visible { outline: 0; color: #fff; background: #3d3d3d; }
+    button i { width: 17px; height: 17px; display: grid; place-items: center; color: #cfcfcf; font-style: normal; font-size: 15px; }
+    button em { color: #a7a7a7; font-style: normal; font-size: 10px; }
+    .empty { padding: 20px 10px; color: #888; text-align: center; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <section class="menu">
+    <header id="title">添加</header>
+    <label class="search"><input id="search" placeholder="搜索…" autocomplete="off" /></label>
+    <div class="rows" id="rows"></div>
+  </section>
+  <section class="menu submenu" id="submenu">
+    <header id="subtitle">几何图形</header>
+    <div class="rows" id="subrows"></div>
+  </section>
+  <script>
+    const groups = {
+      root: [["tools","⌁","基本工具"],["geometry","◇","几何图形"],["coordinates","⌗","坐标与网格"],["curves","⌁","函数与曲线"],["text","A","文字与公式"],["annotations","●","点与标注"],["characters","◉","角色"],["threeD","⬡","三维对象"],["camera","▣","摄影机与灯光"]],
+      tools: [["tool:select","↖","移动/选择"],["tool:point","●","描点"],["tool:segment","╱","线段"],["tool:line","⌁","直线"],["tool:dashed","┄","虚线"],["tool:arrow","➜","向量箭头"],["tool:polygon","△","多边形"],["tool:circle","○","圆"],["tool:square","□","正方形"],["tool:rectangle","▭","长方形"]],
+      geometry: [["tool:segment","╱","线段"],["tool:line","⌁","直线"],["tool:dashed","┄","辅助虚线"],["tool:arrow","➜","向量箭头"],["tool:polygon","△","多边形"],["tool:circle","○","圆"],["tool:square","□","正方形"],["tool:rectangle","▭","长方形"]],
+      coordinates: [["axes","┼","二维坐标轴"],["number_plane","▦","数平面"],["three_d_axes","⌗","三维坐标轴"]],
+      curves: [["function_graph","∿","函数图像"],["parametric_curve","⌁","参数曲线"],["polar_graph","◌","极坐标曲线"]],
+      text: [["text","A","普通文字"],["formula","𝑥","数学公式"],["decimal","#","动态数字"]],
+      annotations: [["tool:point","●","描点"],["brace","}","括号标注"],["label","T","对象标签"],["tool:segment","╱","连接线段"],["tool:dashed","┄","辅助虚线"],["tool:arrow","➜","向量箭头"]],
+      characters: [["character","◉","科普搭档"]],
+      threeD: [["sphere","○","球体"],["torus","◎","圆环面"],["cube","◇","立方体"],["surface","▱","参数曲面"]],
+      camera: [["camera_key","▣","摄影机关键帧"],["light","☀","光源"]],
+      edit: [["subdivide","⊕","在线段处细分"],["extend","⌁","从端点继续延伸  E"],["connect","╱","连接两个控制点  F"],["point","●","添加跟随控制点"],["brace","}","添加括号标注"],["label","T","添加对象标签"]],
+    };
+    const labels = { tools:"基本工具", geometry:"几何图形", coordinates:"坐标与网格", curves:"函数与曲线", text:"文字与公式", annotations:"点与标注", characters:"角色", threeD:"三维对象", camera:"摄影机与灯光" };
+    let state = { mode:"add", target:null };
+    const rows = document.getElementById("rows");
+    const subrows = document.getElementById("subrows");
+    const submenu = document.getElementById("submenu");
+    const search = document.getElementById("search");
+    const title = document.getElementById("title");
+    const subtitle = document.getElementById("subtitle");
+    function makeButton(item, parent, hasSubmenu=false) {
+      const [kind, icon, label] = item;
+      const button = document.createElement("button");
+      button.innerHTML = `<i>${icon}</i><span>${label}</span><em>${hasSubmenu ? "▶" : ""}</em>`;
+      if (hasSubmenu) {
+        button.onclick = () => openSubmenu(kind, button);
+      } else button.onclick = () => window.addMenu.choose(kind);
+      parent.appendChild(button);
+    }
+    function openSubmenu(group, source) {
+      rows.querySelectorAll("button").forEach(button => button.classList.toggle("active", button === source));
+      subtitle.textContent = labels[group] || "添加";
+      subrows.innerHTML = "";
+      (groups[group] || []).forEach(item => makeButton(item, subrows));
+      submenu.classList.add("open");
+    }
+    function render() {
+      const query = search.value.trim().toLowerCase();
+      title.textContent = state.mode === "edit" ? `编辑 · ${state.target || "曲线"}` : "添加";
+      rows.innerHTML = "";
+      submenu.classList.remove("open");
+      let items = state.mode === "edit" ? groups.edit : groups.root;
+      if (query) {
+        items = Object.entries(groups).filter(([key]) => !["root","edit"].includes(key)).flatMap(([,value]) => value).filter(item => item[2].toLowerCase().includes(query) || item[0].includes(query));
+        if (!items.length) rows.innerHTML = '<div class="empty">没有匹配的对象</div>';
+        else items.forEach(item => makeButton(item, rows));
+      } else items.forEach(item => makeButton(item, rows, state.mode !== "edit"));
+    }
+    search.addEventListener("input", render);
+    document.body.addEventListener("mouseenter", () => window.addMenu.hover(true));
+    document.body.addEventListener("mouseleave", () => window.addMenu.hover(false));
+    document.addEventListener("keydown", event => { if (event.key === "Escape") window.addMenu.close(); });
+    window.addMenu.onOpen(payload => { state = payload; search.value = ""; render(); if (payload?.focusSearch !== false) setTimeout(() => search.focus(), 0); });
+  </script>
+</body>
+</html>
