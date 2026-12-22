@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+runtime_python="${MANIM_STUDIO_PYTHON:-$HOME/Library/Application Support/manim-studio/runtime/venv/bin/python3}"
+if [ ! -x "$runtime_python" ]; then
+    printf '%s\n' '找不到 Manim Studio Python。请用 MANIM_STUDIO_PYTHON 指定已有运行库。' >&2
+    exit 1
+fi
+exec "$runtime_python" "$(dirname "$0")/manim-to-blender.py" "$@"
