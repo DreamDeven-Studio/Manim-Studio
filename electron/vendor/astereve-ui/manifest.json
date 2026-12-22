@@ -1,0 +1,12 @@
+{
+  "version": "1.2.2",
+  "schemaVersion": 1,
+  "adapter": "electron",
+  "files": {
+    "native_frame.py": "a66537dcf53eef7f7a7febaae6fb924573b8298f0350ca8dc26f6ffa3e8af044",
+    "tokens.json": "077ea0f467e8f7e914a8ec9da91f80e05eaef15751ab96c5e7b31a8e11ecf8cb",
+    "verify.cjs": "19555f3083670bf7b1a1e5d507e1262e78bc779d21528a42cba9b521e786532f",
+    "window-controls.cjs": "05ee0840df986f23005912ea9e6c6d7064e9d927474eb8f362f3dd8fd4959fb4",
+    "window-policy.cjs": "a494f4aeb436ae93d013f6827f0462e07d311f827d808bb0c630c698cba3ad11"
+  }
+}
