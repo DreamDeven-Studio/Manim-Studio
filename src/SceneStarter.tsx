@@ -1,7 +1,8 @@
+import { ui } from "./i18n";
 import {useState} from "react";
 import {Pause, Play, Plus} from "lucide-react";
 import "./scene-starter.css";
-import orbitSource from "../electron/starters/orbit.py?raw";
+import orbitSource from "../runtime/starters/orbit.py?raw";
 
 const scenes = [
   {id:"fractal", name:"分形星云", detail:"调整放大倍数，沿着曼德勃罗集的边界进入螺旋深处。", seconds:3.8},
@@ -11,7 +12,8 @@ const scenes = [
   {id:"light", name:"流光 M", detail:"改变光带的波纹频率，让彩色粒子汇聚成 M。", seconds:3.3},
   {id:"sine", name:"圆与正弦", detail:"把圆周上动点的高度画成一条波。", seconds:9},
   {id:"orbit", name:"李萨如曲线", detail:"换一组频率比，看看轨迹如何闭合。", seconds:8},
-  {id:"knot", name:"三维三叶结", detail:"转动镜头，看空间曲线如何穿插。", seconds:8}
+  {id:"knot", name:"三维三叶结", detail:"转动镜头，看空间曲线如何穿插。", seconds:8},
+  {id:"area", name:"半径与面积", detail:"用 Manim CE 比较两个圆。半径加倍后，看看大圆的每一份和小圆有什么关系。", seconds:5}
 ];
 const ratios = [["orbit11","1 ∶ 1"],["orbit","3 ∶ 2"],["orbit54","5 ∶ 4"]];
 export const starterKeys = [...scenes.map(s=>s.id), "orbit11", "orbit54"];
@@ -29,36 +31,36 @@ export function sampleForSource(id: string, source:string) {
   return id;
 }
 export function starterTitle(id: string) {
-  if (id.startsWith("orbit")) return "李萨如曲线 · "+ratios.find(([key])=>key===id)?.[1];
-  return scenes.find(s=>s.id===id)?.name || "";
+  if (id.startsWith("orbit")) return ui("李萨如曲线")+" · "+ratios.find(([key])=>key===id)?.[1];
+  return ui(scenes.find(s=>s.id===id)?.name || "");
 }
 export function SceneStarter({value, disabled, change}: {value:string; disabled:boolean; change:(id:string)=>void}) {
   const [paused,setPaused] = useState(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [failed,setFailed] = useState("");
   const scene = scenes.find(s=>value.startsWith(s.id));
   return <div className="starter-picker">
-    <div className="starter-options" role="group" aria-label="起始场景">
-      <button type="button" disabled={disabled} aria-pressed={!scene} onClick={()=>change("blank")}><Plus size={14}/>空白项目</button>
-      {scenes.map(s=><button type="button" key={s.id} data-starter={s.id} disabled={disabled} aria-pressed={scene===s} onClick={()=>change(s.id)}><img src={"./starters/"+s.id+".png"} alt=""/>{s.name}</button>)}
+    <div className="starter-options" role="group" aria-label={ui("起始场景")}>
+      <button type="button" disabled={disabled} aria-pressed={!scene} onClick={()=>change("blank")}><Plus size={14}/>{ui("空白项目")}</button>
+      {scenes.map(s=><button type="button" key={s.id} data-starter={s.id} title={s.id==="area"? "Manim CE": "ManimGL"} disabled={disabled} aria-pressed={scene===s} onClick={()=>change(s.id)}><img src={"./starters/"+s.id+".png"} alt=""/>{ui(s.name)}{s.id==="area"?" · CE":""}</button>)}
     </div>
     {!scene ? <div className="starter-gallery">{scenes.slice(0,4).map(s=>
-      <button type="button" key={s.id} disabled={disabled} aria-label={"使用"+s.name} onClick={()=>change(s.id)}>
-        <img src={"./starters/"+s.id+".png"} alt=""/><span>{s.name}</span>
+      <button type="button" key={s.id} disabled={disabled} aria-label={ui("使用")+" "+ui(s.name)} onClick={()=>change(s.id)}>
+        <img src={"./starters/"+s.id+".png"} alt=""/><span>{ui(s.name)}</span>
       </button>)}</div> :
       <div className="starter-detail">
         <div className="starter-screen">
           <video key={value} muted playsInline loop autoPlay={!paused} preload="auto" poster={"./starters/"+value+".png"} src={"./starters/"+value+".mp4"} onError={()=>setFailed(value)} />
-          <button type="button" aria-label={paused?"播放样片":"暂停样片"} disabled={failed===value} onClick={e=>{
+          <button type="button" aria-label={paused?ui("播放样片"):ui("暂停样片")} disabled={failed===value} onClick={e=>{
             const clip = e.currentTarget.previousElementSibling as HTMLVideoElement;
             if (clip.paused) {void clip.play().then(()=>setPaused(false)).catch(()=>setFailed(value));}
             else {clip.pause(); setPaused(true);}
           }}>{paused?<Play size={13}/>:<Pause size={13}/>}</button>
         </div>
         <div className="starter-copy">
-          <strong>{scene.name}</strong>
-          <small>{failed===value?"样片未能播放":scene.seconds+" 秒 · ManimGL"}　可编辑源码</small>
-          <p>{scene.detail}</p>
-          {scene.id==="orbit" && <div role="group" aria-label="横向与纵向频率比" className="starter-ratios">{ratios.map(([key,text])=>
+          <strong>{ui(scene.name)}</strong>
+          <small>{failed===value?ui("样片未能播放"):scene.seconds+" " + ui(scene.id === "area" ? "秒 · Manim CE" : "秒 · ManimGL")}　{ui("可编辑源码")}</small>
+          <p>{ui(scene.detail)}</p>
+          {scene.id==="orbit" && <div role="group" aria-label={ui("横向与纵向频率比")} className="starter-ratios">{ratios.map(([key,text])=>
             <button type="button" key={key} disabled={disabled} data-ratio={key} aria-pressed={key===value} onClick={()=>change(key)}>{text}</button>)}</div>}
         </div>
       </div>}

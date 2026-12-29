@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useEffect, useState } from 'react';
 
 type View = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom' | 'center';
@@ -19,17 +20,17 @@ export default function MacCameraGizmo({ hidden, onView }: { hidden: boolean; on
     y: 44 - sign * matrix[3 + item.index] * 31,
     depth: sign * matrix[6 + item.index],
   })));
-  return <div className="camera-gizmo mac-camera-gizmo" role="group" aria-label="三维视角坐标轴" hidden={hidden}
+  return <div className="camera-gizmo mac-camera-gizmo" role="group" aria-label={ui("三维视角坐标轴")} hidden={hidden}
     onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
     <svg viewBox="0 0 88 88" aria-hidden="true">{nodes.map(node => <line key={`${node.axis}${node.sign}`}
       className={`gizmo-axis ${node.axis} ${node.sign < 0 ? 'negative' : ''}`}
       x1={44} y1={44} x2={node.x} y2={node.y} />)}</svg>
-    <button type="button" className="gizmo-center" title="重新对准场景中心" aria-label="重新对准场景中心" onClick={() => onView('center')} />
+    <button type="button" className="gizmo-center" title={ui("重新对准场景中心")} aria-label={ui("重新对准场景中心")} onClick={() => onView('center')} />
     {nodes.map(node => <button type="button" key={`${node.axis}${node.sign}`}
       className={`gizmo-node ${node.axis} ${node.sign > 0 ? 'positive' : 'negative'}`}
       style={{ left: `${node.x / 88 * 100}%`, top: `${node.y / 88 * 100}%`, zIndex: 3 + Math.round(node.depth * 2) }}
-      title={`${node.sign > 0 ? '+' : '−'}${node.axis.toUpperCase()} · ${node.labels[node.sign > 0 ? 0 : 1]}`}
-      aria-label={`切换到${node.labels[node.sign > 0 ? 0 : 1]}`}
+      title={`${node.sign > 0 ? '+' : '−'}${node.axis.toUpperCase()} · ${ui(node.labels[node.sign > 0 ? 0 : 1])}`}
+      aria-label={`${ui(node.labels[node.sign > 0 ? 0 : 1])}`}
       onClick={() => onView(node.sign > 0 ? node.positive : node.negative)}>{node.sign > 0 && Math.hypot(node.x - 44, node.y - 44) > 10 ? node.axis.toUpperCase() : ''}</button>)}
   </div>;
 }

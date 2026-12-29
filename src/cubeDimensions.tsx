@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useState } from "react";
 
 const number = String.raw`(?:\d+(?:\.\d*)?|\.\d+)`;
@@ -49,6 +50,6 @@ export function CubeDimensions({ values, onApply }: { values: number[]; onApply:
   const [draft, setDraft] = useState(values.map(String));
   const [busy, setBusy] = useState(false);
   const valid = draft.every(v => v.trim() && Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 10000);
-  return <div className="cube-dimensions"><strong>模型尺寸</strong><div className="coordinate-fields">{["长 X", "宽 Y", "高 Z"].map((label, axis) => <label key={axis}>{label}<input aria-label={label} type="number" min="0.001" max="10000" step="0.1" value={draft[axis]} disabled={busy} onChange={e => setDraft(draft.map((v, i) => i === axis ? e.target.value : v))} /></label>)}</div><button disabled={!valid || busy || draft.every((v, i) => Number(v) === values[i])} onClick={async () => { setBusy(true); try { await onApply(draft.map(Number)); } finally { setBusy(false); } }}>应用尺寸</button><span className="inspector-hint">修改基础形状；位置、旋转和缩放由视口变换与关键帧单独控制。</span></div>;
+  return <div className="cube-dimensions"><strong>{ui("模型尺寸")}</strong><div className="coordinate-fields">{["长 X", "宽 Y", "高 Z"].map((label, axis) => <label key={axis}>{ui(label)}<input aria-label={ui(label)} type="number" min="0.001" max="10000" step="0.1" value={draft[axis]} disabled={busy} onChange={e => setDraft(draft.map((v, i) => i === axis ? e.target.value : v))} /></label>)}</div><button disabled={!valid || busy || draft.every((v, i) => Number(v) === values[i])} onClick={async () => { setBusy(true); try { await onApply(draft.map(Number)); } finally { setBusy(false); } }}>{ui("应用尺寸")}</button><span className="inspector-hint">{ui("修改基础形状；位置、旋转和缩放由视口变换与关键帧单独控制。")}</span></div>;
 }
 

@@ -9,6 +9,16 @@ export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [react()],
   base: "./",
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          editor: ["@monaco-editor/react"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

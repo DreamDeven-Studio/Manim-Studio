@@ -1,7 +1,8 @@
+import { ui } from "./i18n";
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 
-type Frame = { runId: string; project: string; scene: string; sequence: number; jpeg: Uint8Array };
+type Frame = { runId: string; project: string; scene: string; sequence: number; url: string };
 type Input = { type: string; x?: number; y?: number; button?: number; buttons?: number; modifiers?: number; delta?: number; key?: string };
 export type MacPreviewAPI = {
   subscribe(callback: (frame: Frame) => void): () => void;
@@ -30,7 +31,7 @@ export function useMacPreview(project: string, scene: string, enabled: boolean) 
         if (disposed || frame.project !== project || frame.scene !== scene) return;
         const frameKey = `${frame.runId}:${frame.sequence}`;
         newestFrame = frameKey;
-        bitmap = await createImageBitmap(new Blob([Uint8Array.from(frame.jpeg)], { type: 'image/jpeg' }));
+        bitmap = await createImageBitmap(await (await fetch(frame.url)).blob());
         const node = canvas.current;
         if (!disposed && node && newestFrame === frameKey) {
           if (node.width !== bitmap.width) node.width = bitmap.width;
@@ -106,7 +107,7 @@ export function useMacPreview(project: string, scene: string, enabled: boolean) 
     reset,
     keyDown: (event: KeyboardEvent) => keyboard(event, 'keyDown'),
     keyUp: (event: KeyboardEvent) => keyboard(event, 'keyUp'),
-    element: <canvas ref={canvas} className="mac-live-preview" hidden={!enabled || !ready} role="img" aria-label="ManimGL 实时场景画面"
+    element: <canvas ref={canvas} className="mac-live-preview" hidden={!enabled || !ready} role="img" aria-label={ui("ManimGL 实时场景画面")}
       onPointerDown={event => pointer(event, 'down')} onPointerMove={event => pointer(event, 'move')}
       onPointerUp={event => pointer(event, 'up')} onPointerCancel={reset} onLostPointerCapture={reset}
       onContextMenu={event => event.preventDefault()} />,

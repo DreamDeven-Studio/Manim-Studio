@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import React, { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -11,7 +12,7 @@ class StudioErrorBoundary extends Component<{ children: ReactNode }, { error: Er
   componentDidCatch(error: Error, info: ErrorInfo) { console.error("Manim Studio UI failed", error, info); void window.studio?.startupHealth?.(false); }
   render() {
     if (!this.state.error) return this.props.children;
-    return <main className="startup-error"><div><strong>界面加载失败</strong><p>{this.state.error.message}</p><button onClick={() => location.reload()}>重新加载</button></div></main>;
+    return <main className="startup-error"><div><strong>{ui("界面加载失败")}</strong><p>{this.state.error.message}</p><button onClick={() => location.reload()}>{ui("重新加载")}</button></div></main>;
   }
 }
 

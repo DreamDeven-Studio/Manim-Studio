@@ -1,41 +1,88 @@
-# Manim Studio
+# Manim Studio Rust
 
-在 Mac 上制作 Manim 动画。你可以先转动视角，记录两帧相机位置，再拖动时间轴查看镜头如何绕过积木。需要精确控制时，项目里的 Python 代码、对象和参数都可以继续编辑。
+在 Mac 上编写、预览和导出数学动画。这个本地版本是 **2.0.0-alpha.1**，使用独立的应用标识和项目库，可以和 Manim Studio 1.x 共存。
 
-[官网](https://astereve.com/manim.html) · [许可证](LICENSE) · [第三方说明](THIRD_PARTY.md)
+[原版公开源码](https://github.com/DreamDeven-Studio/Manim-Studio/tree/6b220a6f5a3142ac2c2bc145b184ebd8f90563e0) · [验收记录](VALIDATION.md) · [许可证](LICENSE) · [第三方组件](THIRD_PARTY.md)
 
-![三维积木与关键帧](public/starters/camera.png)
+![积木运镜示例](public/starters/camera.png)
 
-## 试着做一段动画
+## 第一次使用
 
-1. 打开积木示例。在预览区按住鼠标中键旋转，记录第一个相机关键帧。
-2. 把播放头移到另一时刻，换一个角度，再记录关键帧。拖动关键帧可以改变运镜速度。
-3. 打开双缝干涉或分形项目，在对象列表中查看组成部分。示例的 Python 源码在 [electron/starters](electron/starters)。
-4. 本机预览后再导出。使用 Blender 交换工具时需单独准备 Blender，见 [转换脚本](scripts/manim-to-blender.py)。
+打开 `Manim Studio Rust.app`。本地编辑不需要 Manim Studio 账号。首次启动会建立八个可直接编辑的示例。改名、归档或删除示例后，下次启动会保留这些决定。
 
-## 从源码运行 macOS 版
+- **交互预览**　打开「积木运镜」，在画面上按住中键或 Option 拖动旋转，点击坐标轴端点切换标准视角。把时间线中间的相机关键帧前后移动，观察运镜速度。
+- **带旁白的短片**　在「新建项目」中选择「半径与面积 · CE」，点击「预览视频」。在「导出」面板输入旁白，选择画质，点击「生成成片」。会同时保留画面、语音、合成 MP4 和外挂 SRT。旁白更长时延长末帧，字幕不烧录进画面。
+- **调整 CE 时间线**　拖动同一条 `self.play` 中的任意动画，会调整整条语句。拖动右端改变时长，向右移动片段会在前面增加等待。向左回移时只缩短编辑器自动添加的等待。循环、条件和由变量控制的时长请在代码里改。
+- **直接导出**　从时间线或「文件 → 导出动画…」选择输出格式。可选 MP4、MOV、WebM、GIF 和 PNG 序列。需要声音时使用前三种视频格式。完成后从导出历史定位文件。
+- **空间不足时**　常规预览和导出需要至少 16 GiB 可用空间。若有 4 至 16 GiB，可在预览区点击「启用轻量渲染」。这次选择只在当前会话有效。低于 4 GiB 时仍可编辑、保存。数据卷和临时目录以空间较小者为准。
 
-本仓库是免费的 macOS 源码版，默认使用本地模式，无需注册应用账号。源码版与商店构建分开维护。这里不提供签名安装包、内置 Python 环境、Apple 商店服务或专用角色素材。依赖该角色的工具需要另备有权使用的资源。
+## 使用 1.x 工程
 
-准备 Node.js 22、pnpm 9.15.9、Python 3.11、FFmpeg、pkg-config 和 Pango。macOS 需要可用的 OpenGL 环境。排版 LaTeX 公式还需要能在命令行调用 latex 与 dvisvgm。请在仓库根目录运行以下命令。
+**先保存旧版中尚未保存的修改。** 下面的操作都保留原件。
+
+1. 复制整个库时，选择「文件 → 导入旧版项目库副本…」，选中包含多个项目子目录的文件夹。旧版常用位置是 `~/Documents/Manim Studio Projects/`。确认导入后，返回项目列表查看副本。
+2. 复制单个工程时，选择「文件 → 导入已有工程副本…」，选中含 `scene.py` 的文件夹。单独的 Python 文件可从「文件 → 从本机导入 .py」导入。
+3. 批量导入保留文件夹、归档、排序、置顶、关键帧、素材和成片。同名项目加编号。已有源目录对应的副本时会跳过，避免覆盖新版编辑。再次取得同一工程的新版内容时，用单工程导入另存一份。
+4. 批量复制先在临时目录完成，检测原工程在导入中是否发生变化，再移动到正式位置。支持时通过 APFS 写时复制节省空间。回收站、临时渲染、上次操作指令和旧 AI 提案不随库搬迁。符号链接及特殊文件会中止导入。代码内自行写死的外部路径需要在副本内调整。
+
+应用数据保存在 `~/Library/Application Support/Manim Studio Rust/`。工程位于 `projects/<项目名>/`，可编辑入口是 `scene.py`，导出目录是 `.studio-exports/`。备份时保留整个项目目录，包括以点开头的文件和子目录。新版不会自动同步或修改旧版安装及其项目库。
+
+## 从源码构建
+
+目标为 macOS 13 或更高版本，已在 Apple Silicon 上实际构建。需要 Xcode 命令行工具、稳定版 Rust、Node.js 22 与 npm。渲染需要 Python 3.11、FFmpeg 和 Pango。使用 Homebrew 时可按需安装缺少的依赖。
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm run mac:setup
-pnpm run build
-pnpm start
+brew install python@3.11 ffmpeg pkg-config pango cairo
+npm ci
+npm run mac:build
 ```
 
-安装依赖和首次创建 Python 虚拟环境需要网络。mac:setup 会在 .runtime 下创建环境，已有环境时会停止。修改界面时可运行 pnpm dev。运行 pnpm test 可检查示例、导出流程、渲染资源管理及其他模块。
+构建产物在 `build/Manim Studio Rust.app`。传入其他目录可执行 `npm run mac:build -- /path/to/output`。构建脚本只替换同一应用标识的目标，使用本机临时签名。首次安装依赖通常需要联网。运行应用本身无需 Node.js 或 Electron。
 
-## 安全和反馈
+### 准备渲染环境
 
-Manim 项目可以执行 Python 代码。只运行可信项目，先检查第三方代码和 AI 生成内容。使用可选 AI 功能时，你配置的服务可能接收提示词和相关项目内容，并按其规则收费。请勿提交密钥、个人资料或未获授权的资源。
+在已配置的 Mac 上可以直接使用。新机器需要时分别运行下面的命令，已有环境会原样保留。
 
-问题反馈请附系统版本、复现步骤和已脱敏的日志。安全问题请联系 deven.astereve@outlook.com。
+```sh
+npm run mac:setup
+npm run mac:setup-ce
+```
 
-## 开源许可
+- 第一条安装 ManimGL 1.7.2。应用中也可从「帮助 → 准备动画运行环境」检查。默认 Python 为应用数据目录下的 `runtime/venv/bin/python3`。找不到独立环境时也会检查旧版本机的兼容运行库。
+- 第二条安装可选的 Manim Community 0.22.1。默认 Python 为应用数据目录下的 `ce/bin/python3`。CE 使用 Cairo 视频预览，交互相机和画布几何工具使用 ManimGL。
+- 两个版本分开安装。开发时可在对应命令后加 `-- --development`，在仓库内建立 `.runtime/` 或 `.ce/`。自定义位置使用 `MANIM_STUDIO_RUNTIME_ROOT`（包含 `venv` 的目录）和 `MANIM_STUDIO_CE_ROOT`（包含 `bin` 的环境目录）。
+- 公式排版需要可执行的 `latex` 和 `dvisvgm`。旁白使用 macOS 自带的 `say`，可用 `MANIM_STUDIO_VOICE` 指定已安装的系统语音。Blender 的 PNG 序列可直接导入，反向转换需另装 Blender，见 [转换脚本](scripts/manim-to-blender.py)。
+
+## 技术范围
+
+| 部分 | 实现 |
+| --- | --- |
+| 桌面应用 | Rust、Tauri 2、系统 WKWebView，处理窗口、菜单、退出保存、后台工作进程和取消 |
+| 编辑器 | React、TypeScript、Monaco，保留对象参数、分镜、时间线、布局和快捷键 |
+| 渲染 | Python ManimGL 与 Manim Community。精确帧和实时预览通过本机二进制通道传递，Rust 管理缓存与媒体读取 |
+| 导出 | Rust 管理任务、临时文件和历史记录，FFmpeg 处理封装、转码和混音 |
+| 项目与导入 | Rust 管理创建、复制、分组、归档、回收站、撤销和旧库导入。保留 GeoGebra、Blender 序列、教学工程和 Python 辅助工具 |
+
+可选助手支持本机 Codex CLI 或配置的兼容 API。发送前核对目标服务和本次内容，服务商可能按量计费。API 密钥存入此应用自己的 macOS 钥匙串条目。生成的提案先做静态检查，再交给使用者审阅。应用前会检查原代码、对象及关键帧是否已改变。
+
+**只运行可信的 Python 代码。** 打开 ManimGL 工程可能立即执行预览。动画脚本拥有当前用户可用的本机权限。静态检查无法保证任意第三方代码安全。教学项目浏览在网络不可用时可显示缓存目录，首次获取工程内容需要联网。导入前请自行核实素材来源和许可。
+
+本地版未接入商店购买、发布签名或旧版自动更新。没有附带专用角色素材，相关工具需提供有权使用的资源。官网和原版发行渠道不受影响。
+
+## 验证
+
+```sh
+npm test
+npm run test:render
+npm run test:app
+```
+
+`npm test` 构建界面并运行基础测试。`test:render` 需要两套渲染环境，实际用 FFmpeg 检查输出。先运行 `mac:build` 再运行 `test:app`。它会校验签名，并使用不可见窗口和独立的临时项目库。也可执行 `npm run test:app -- "/path/to/Manim Studio Rust.app"`。普通的 `npm start` 会打开实际应用窗口。
+
+可选的公式渲染测试需要能直接执行 LaTeX 和 dvisvgm。运行 `bash scripts/rust-env.sh test --manifest-path src-tauri/Cargo.toml --release --locked --lib -- formula_frame --ignored`。
+
+## 许可
 
 Copyright © 2026 DreamDeven-Studio
 
-项目自有代码和随附的自有示例、图形与界面组件按 GNU GPL 第 3 版或任何后续版本授权（GPL-3.0-or-later），不提供任何担保。第三方作品保留原许可。Manim Studio 是独立项目，与 ManimGL、Blender 官方团队无隶属关系。
+项目自有代码、示例、图形与界面组件按 GNU GPL 第 3 版或任何后续版本授权（GPL-3.0-or-later），不提供任何担保。第三方作品保留原许可。Manim Studio 是独立项目。问题反馈请附系统版本、复现步骤和已脱敏的日志。

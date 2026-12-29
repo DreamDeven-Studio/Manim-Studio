@@ -1,40 +1,71 @@
-import { useModalFocus } from './useModalFocus';
-import { useEffect, useState } from 'react';
-const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+import { useModalFocus } from "./useModalFocus";
+import { useEffect, useState } from "react";
+import { ui } from "./i18n";
+
 export default function RuntimeSetup() {
   const [status, setStatus] = useState<RuntimeStatus | null>(null);
   const [open, setOpen] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
   useEffect(() => {
-    if (!window.studio?.inspectRuntime) return;
     let active = true;
-    const receive = (next: RuntimeStatus) => { if (!active) return; setStatus(next); if (next.state === 'ready') window.dispatchEvent(new Event('studio-runtime-ready')); };
+    const receive = (next: RuntimeStatus) => {
+      if (!active) return;
+      setStatus(next);
+      if (next.state === "ready") window.dispatchEvent(new Event("studio-runtime-ready"));
+    };
+    const inspect = async (requested: boolean) => {
+      try {
+        const next = await window.studio.inspectRuntime();
+        if (!active) return;
+        setError("");
+        receive(next);
+        if (next.supported && (requested || next.state !== "ready")) setOpen(true);
+      } catch (reason) {
+        if (active) setError(String(reason));
+      }
+    };
     const off = window.studio.onRuntimeStatus(receive);
-    const show = window.studio.onRuntimeSetupRequested(() => { setOpen(true); void window.studio.inspectRuntime().then(receive).catch(e => setError(String(e.message))); });
-    void window.studio.inspectRuntime().then(next => { receive(next); if (active && next.supported && next.state !== 'ready') setOpen(true); }).catch(e => { if (active) setError(String(e.message)); });
+    const show = window.studio.onRuntimeSetupRequested(() => void inspect(true));
+    void inspect(false);
     return () => { active = false; off(); show(); };
   }, []);
-  const busy = ['downloading', 'verifying', 'installing', 'checking'].includes(status?.state || '');
+
+  const busy = starting || ["downloading", "verifying", "installing", "checking"].includes(status?.state || "");
   const modalRef = useModalFocus(() => setOpen(false), busy, open && Boolean(status?.supported));
   if (!open || !status?.supported) return null;
-  const start = () => { setError(''); void window.studio.installRuntime(status.id).then(next => { setStatus(next); if (next.state === 'ready') window.dispatchEvent(new Event('studio-runtime-ready')); }).catch(e => setError(String(e.message))); };
-  return <div ref={modalRef} className="runtime-setup-backdrop" aria-labelledby="runtime-setup-title"><section className="runtime-setup-dialog">
-    <h2 id="runtime-setup-title">准备动画运行环境</h2>
-    <p role="status">{status.message || '正在检测依赖…'}</p>
-    {status.missing.length > 0 && <p>待准备：{status.missing.join('、')}</p>}
-    <p>包含 {status.components.join('、')}，安装在本应用的独立目录。</p>
-    {status.available && <p>下载 <strong>{size(status.size)}</strong> · 解压后约 {size(status.unpackedSize)}</p>}
-    <label>安装位置<input aria-label="运行库安装位置" readOnly value={status.location} /></label>
-    <p className="runtime-setup-note">无需管理员权限。公式排版使用的 LaTeX 属于可选组件，基础动画不需要；当前向导暂不自动安装 LaTeX。{Boolean(status.optionalMissing?.length) && ` 尚未找到：${status.optionalMissing?.join("、")}。`}</p>
-    {status.state === 'downloading' && <><progress aria-label="运行库下载进度" max={status.size} value={status.downloaded} /><p>{size(status.downloaded)} / {size(status.size)}</p></>}
-    {(status.state === 'installing' || status.state === 'verifying') && <progress aria-label="运行库准备进度" />}
-    {(error || status.state === 'error') && <p role="alert">{error || status.message}</p>}
-    <footer>{status.state === 'ready' ? <button onClick={() => setOpen(false)}>开始使用</button> : <>
-      {!busy && status.available && <button onClick={start}>{status.state === 'error' ? '重新下载并准备' : `下载并准备 ${size(status.size)}`}</button>}
-      {busy && status.state !== 'checking' && <button onClick={() => { void window.studio.cancelRuntime(); }}>取消准备</button>}
-      {!busy && <button onClick={() => setOpen(false)}>稍后准备</button>}
-    </>}</footer>
-  </section></div>;
+  const ready = status.state === "ready";
+  const start = async () => {
+    setStarting(true);
+    setError("");
+    try {
+      const result = await window.studio.installRuntime(status!.id);
+      if (result?.state) setStatus(result);
+      else setError(result?.message || ui("未能准备运行库。"));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { setStarting(false); }
+  };
+  const details = error || status.message || ui("正在检查…");
+  return <div ref={modalRef} className="runtime-setup-backdrop">
+    <section className="runtime-setup-dialog" role="dialog" aria-modal="true" aria-labelledby="runtime-setup-title">
+      <h2 id="runtime-setup-title">{ui("准备动画运行环境")}</h2>
+      <div className="runtime-status" role={error || status.state === "error" ? "alert" : "status"}>{ui(details)}</div>
+      <div className="runtime-components">{status.missing.length
+        ? ui("缺少组件") + " · " + status.missing.join("、")
+        : status.components.join(" · ")}</div>
+      <label>{ui("运行库安装位置")}<input readOnly value={status.location} /></label>
+      <div className="runtime-note">{ui(ready ? "基础动画可以直接使用。排版公式时还需要 LaTeX 和 dvisvgm。" : "准备期间会从 Python 软件包源下载依赖，保存在本机。")}</div>
+      <div className="runtime-progress">{busy
+        ? <progress aria-label={ui("运行库准备进度")} />
+        : status.optionalMissing?.length ? ui("可选组件")+" · "+status.optionalMissing.join("、") : ""}</div>
+      <footer>
+        <button hidden={ready || (!busy && !status.available)} disabled={busy}
+          onClick={() => void start()}>{ui(status.state === "error" ? "重新准备" : "下载并准备")}</button>
+        <button onClick={() => busy ? void window.studio.cancelRuntime() : setOpen(false)}>
+          {ui(ready ? "开始使用" : busy ? "取消准备" : "稍后准备")}
+        </button>
+      </footer>
+    </section>
+  </div>;
 }
-
-

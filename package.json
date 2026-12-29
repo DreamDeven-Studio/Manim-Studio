@@ -1,20 +1,19 @@
 {
-  "name": "manim-studio",
-  "version": "1.0.30-open.1",
+  "name": "manim-studio-rust",
+  "version": "2.0.0-alpha.1",
   "private": true,
   "author": "Manim Studio",
   "description": "Manim Studio — a visual animation editor for ManimGL on macOS",
-  "main": "electron/main.cjs",
   "scripts": {
-    "dev": "node scripts/prepare-editor.cjs && MANIM_STUDIO_LOCAL_MODE=1 concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron . --studio-dev-server\"",
-    "build": "node scripts/prepare-editor.cjs && node src/vendor/astereve-ui/verify.cjs && node electron/vendor/astereve-ui/verify.cjs && tsc -b && vite build",
-    "start": "MANIM_STUDIO_LOCAL_MODE=1 electron .",
-    "mac:setup": "python3.11 scripts/setup-mac-runtime.py --development",
-    "test": "node --test tests/*.test.cjs",
-    "prepare:editor": "node scripts/prepare-editor.cjs"
-  },
-  "dependencies": {
-    "electron-updater": "6.6.2"
+    "build": "node scripts/prepare-editor.cjs && node src/vendor/astereve-ui/verify.cjs && tsc -b && vite build",
+    "start": "npm run build && bash scripts/rust-env.sh run --release --manifest-path src-tauri/Cargo.toml --locked",
+    "test": "npm run build && npm run test:ui && bash scripts/rust-env.sh test --release --manifest-path src-tauri/Cargo.toml --locked --lib",
+    "mac:build": "bash scripts/build.sh",
+    "mac:setup": "python3.11 scripts/setup-mac-runtime.py",
+    "test:render": "npm run build && bash scripts/rust-env.sh test --manifest-path src-tauri/Cargo.toml --locked --release --lib -- --include-ignored --test-threads=1 --skip public_lesson --skip existing_library --skip formula_frame",
+    "test:ui": "node --test tests/*.test.cjs",
+    "mac:setup-ce": "python3.11 scripts/setup-ce.py",
+    "test:app": "bash scripts/check-app.sh"
   },
   "devDependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -22,16 +21,12 @@
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.2",
-    "electron": "33.4.11",
-    "electron-builder": "^25.1.8",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
-    "wait-on": "^8.0.1"
+    "monaco-editor": "0.55.1"
   },
-  "packageManager": "pnpm@9.15.9",
   "license": "GPL-3.0-or-later"
 }

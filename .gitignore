@@ -12,3 +12,9 @@ __pycache__/
 *.pem
 *.key
 node_modules
+src-tauri/target/
+src-tauri/gen/
+*.local
+.ce/
+
+build/

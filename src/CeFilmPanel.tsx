@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useEffect, useState } from "react";
 import { Clapperboard, FolderOpen, Mic, Play, RefreshCw, Save, Sparkles, X } from "lucide-react";
 
@@ -25,10 +26,17 @@ type Inspection = {
   narration: { ok: boolean; root: string | null; missing: string[] };
 };
 
-export default function CeFilmPanel({ scenes, projectName, disabled, onProgress }: {
+export function isCommunityScene(source:string) {
+  return /^[ \t]*(?:from|import)[ \t]+manim\b/m.test(source);
+}
+
+export default function CeFilmPanel({ scenes, projectName, disabled, source, beforeRender, onActivity, onProgress }: {
   scenes: string[];
   projectName: string;
   disabled?: boolean;
+  source:string;
+  beforeRender:()=>Promise<boolean>;
+  onActivity:(busy:boolean)=>void;
   onProgress?: (message: string) => void;
 }) {
   const [sceneClass, setSceneClass] = useState("");
@@ -76,26 +84,29 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
   async function persistSettings(): Promise<void> {
     try {
       const payload = await window.studio.saveCeFilmSettings({ narration, sceneClass, name, quality });
-      if (payload?.savedAt) setSavedAt(payload.savedAt);
-    } catch { /* 保存失败不该挡住出片 */ }
+      if (!payload.ok) throw Error(payload.message);
+      if (payload.savedAt) {setSavedAt(payload.savedAt);setRestored(true);setError("");}
+    } catch { setError(ui("未能保存旁白设置。")); }
   }
 
   useEffect(() => window.studio.onCeFilmProgress?.((progress: { message?: string }) => {
     const message = progress?.message || "";
-    setPhase(message);
+    setPhase(ui(message));
     onProgress?.(message);
   }), [onProgress]);
 
   async function run() {
     setError("");
     setResult(null);
-    if (!sceneClass) { setError("请选择场景类名。"); return; }
-    if (!narration.trim()) { setError("请填写旁白文字。"); return; }
-    setBusy(true);
-    setPhase("正在准备…");
+    if (!isCommunityScene(source)) {setError(ui("请先将代码切换到 Manim CE，或用上方的导出按钮。"));return;}
+    if (!sceneClass) { setError(ui("请选择场景类名。")); return; }
+    if (!narration.trim()) { setError(ui("请填写旁白文字。")); return; }
+    setBusy(true);onActivity(true);
+    setPhase(ui("正在准备…"));
     try {
       // 先记下这次的旁白等设置：出片失败也不该丢掉刚写好的旁白。
-      void persistSettings();
+      if(!await beforeRender()) throw new Error(ui("未能保存当前场景。"));
+      await persistSettings();
       const payload = await window.studio.runCeFilm({
         sceneClass,
         narration: narration.trim(),
@@ -107,7 +118,7 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
-      setBusy(false);
+      setBusy(false);onActivity(false);
       setPhase("");
     }
   }
@@ -121,10 +132,11 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
     setError("");
     setCodeResult(null);
     const goal = narration.trim() || "画一个简短的数学动画";
-    setGenBusy(true);
-    setPhase("正在按 Manim CE 规则生成代码…");
+    setGenBusy(true);onActivity(true);setUserQuestion("");
+    setPhase(ui("正在按 Manim CE 规则生成代码…"));
     try {
       const payload = await window.studio.generateCeFilmCode({
+        baseContent:source,
         input: `${goal}\n（目标场景类：${sceneClass || "新建一个"}；时长与旁白匹配，约 ${narration.trim().length ? "按旁白内容设计" : "5 秒"}。）`,
       });
       if (payload?.question) { setUserQuestion(payload.question); return; }
@@ -133,7 +145,7 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
-      setGenBusy(false);
+      setGenBusy(false);onActivity(false);
       setPhase("");
     }
   }
@@ -143,7 +155,7 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
   }
 
   const ready = inspection?.ok;
-  const blocked = busy || disabled || inspection === null || !ready;
+  const blocked = genBusy || disabled || inspection === null || !ready;
 
   return (
     // 这里**不能**再用 .panel / .workspace-sidebar：本组件被放进「导出」侧栏内部，
@@ -151,35 +163,35 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
     // 与侧栏里其它小节风格不一致。改为普通小节，复用 .explorer-section。
     <div className="ce-film-panel">
       <div className="explorer-section">
-        <div className="explorer-caption"><strong>生成成片</strong><span className="tiny-label">CE</span></div>
+        <div className="explorer-caption"><strong>{ui("生成成片")}</strong><span className="tiny-label">CE</span></div>
         {inspection === null
-          ? <div className="object-empty">正在检查…</div>
+          ? <div className="object-empty">{ui("正在检查…")}</div>
           : inspection.ok
-            ? <div className="code-controlled">Manim CE 与旁白环境可用。</div>
+            ? <div className="code-controlled">{ui("Manim CE 与本机旁白可用。")}</div>
             : <div className="object-empty">
-                还缺：{[...inspection.ce.missing, ...inspection.narration.missing].join("、")}
+                {ui("还缺")} · {[...inspection.ce.missing, ...inspection.narration.missing].join("、")}
               </div>}
-        <label className="object-name-field"><span>场景类</span>
+        <label className="object-name-field"><span>{ui("场景类")}</span>
           <select className="object-search" value={sceneClass} disabled={busy} onChange={(event) => setSceneClass(event.target.value)}>
-            {scenes.length === 0 && <option value="">（当前代码没有场景类）</option>}
+            {scenes.length === 0 && <option value="">{ui("当前代码没有场景类")}</option>}
             {scenes.map((scene) => <option key={scene} value={scene}>{scene}</option>)}
           </select>
         </label>
         <textarea
           className="object-search ce-narration"
-          aria-label="旁白文字"
-          placeholder="写一句话，软件会先合成旁白，再按旁白的真实长度渲染画面。"
+          aria-label={ui("旁白文字")}
+          placeholder={ui("先合成旁白，再按实际时长补足画面。")}
           value={narration}
           disabled={busy}
           rows={4}
-          onChange={(event) => setNarration(event.target.value)}
+          onChange={(event) => {setRestored(false);setSavedAt("");setNarration(event.target.value);}}
         />
-        <label className="object-name-field"><span>作品名</span>
-          <input className="object-search" aria-label="作品名" value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
+        <label className="object-name-field"><span>{ui("作品名")}</span>
+          <input className="object-search" aria-label={ui("作品名")} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} />
         </label>
-        <label className="object-name-field"><span>画质</span>
+        <label className="object-name-field"><span>{ui("画质")}</span>
           <select className="object-search" value={quality} disabled={busy} onChange={(event) => setQuality(event.target.value as "ql" | "qm" | "qh" | "qk")}>
-            <option value="ql">480p（草稿）</option>
+            <option value="ql">{ui("480p（草稿）")}</option>
             <option value="qm">720p</option>
             <option value="qh">1080p</option>
             <option value="qk">4K</option>
@@ -189,47 +201,46 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
 
       <div className="prompt-footer">
         {/* 这不是按钮，是状态说明：用面板里已有的只读说明样式，不要伪装成可点按钮。 */}
-        <div className="code-controlled" title="字幕只出外挂 SRT，不烧录进画面">
-          <Mic size={12} /><span>外挂字幕</span>
+        <div className="code-controlled" title={ui("字幕保存为单独的 SRT 文件。")}>
+          <Mic size={12} /><span>{ui("外挂字幕")}</span>
         </div>
         <button
           className="text-button"
-          title="把这套旁白与设置存到项目里（下次打开自动恢复，方便重复出片）"
+          title={ui("保存旁白和出片设置")}
           disabled={busy || genBusy || disabled}
           onClick={() => void persistSettings()}
         >
-          <Save size={14} /><span>{restored || savedAt ? "已记住旁白" : "记住旁白"}</span>
+          <Save size={14} /><span>{ui(restored || savedAt ? "已记住旁白" : "记住旁白")}</span>
         </button>
         <button
           className="text-button"
-          title="让 AI 按 Manim CE 规则生成/修改代码（只给结果，不擅自写入 scene.py）"
-          disabled={busy || genBusy || disabled || inspection === null || !ready}
+          title={ui("用 AI 生成 Manim CE 代码，保留当前文件。")}
+          disabled={!genBusy && (busy || disabled || inspection === null || !ready)}
           onClick={() => (genBusy ? void cancelGenerate() : void generateCode())}
         >
-          {genBusy ? <><X size={14} /><span>取消生成</span></> : <><Sparkles size={14} /><span>生成CE代码</span></>}
+          {genBusy ? <><X size={14} /><span>{ui("取消生成")}</span></> : <><Sparkles size={14} /><span>{ui("生成 CE 代码")}</span></>}
         </button>
         <button
           className="text-button"
-          title="生成旁白并出片"
-          disabled={blocked}
-          onClick={() => void run()}
+          title={ui("生成旁白并出片")}
+          disabled={!busy && blocked}
+          onClick={() => busy ? void window.studio.stopScene() : void run()}
         >
-          {busy ? <><RefreshCw size={14} /><span>进行中…</span></> : <><Play size={14} /><span>生成成片</span></>}
+          {busy ? <><RefreshCw size={14} /><span>{ui("取消出片")}</span></> : <><Play size={14} /><span>{ui("生成成片")}</span></>}
         </button>
       </div>
 
-      {phase && <div className="code-controlled">{phase}</div>}
-      {error && <div className="object-empty">{error}</div>}
-      {userQuestion && <div className="object-empty">AI 需要你确认：{userQuestion}</div>}
+      <div className="ce-status" role="status" title={error || phase}>{error || phase}</div>
+      {userQuestion && <div className="object-empty">{ui("AI 需要你确认")} · {userQuestion}</div>}
 
       {codeResult?.content && (
         <div className="explorer-section">
-          <div className="explorer-caption"><strong>AI 提案</strong><span className="tiny-label">已过 CE 检查</span></div>
+          <div className="explorer-caption"><strong>{ui("AI 提案")}</strong><span className="tiny-label">{ui("已过静态检查")}</span></div>
           <div className="code-controlled">
-            {`CE ${codeResult.validation?.version || ""} · ${codeResult.validation?.scenes?.join("、") || ""} · 自动修复 ${codeResult.repairs ?? 0} 次`}
+            {`CE ${codeResult.validation?.version || ""} · ${codeResult.validation?.scenes?.join("、") || ""} · ${ui("自动修复")} ${codeResult.repairs ?? 0}`}
           </div>
-          <textarea className="object-search ce-narration" readOnly rows={10} value={codeResult.content} aria-label="AI 生成的 CE 代码" />
-          <div className="code-controlled">确认无误后自行复制进 scene.py；这里不擅自改写你的文件。</div>
+          <textarea className="object-search ce-narration" readOnly rows={10} value={codeResult.content} aria-label={ui("AI 生成的 CE 代码")} />
+          <div className="code-controlled">{ui("审核后可复制到 scene.py。")}</div>
         </div>
       )}
 
@@ -238,15 +249,15 @@ export default function CeFilmPanel({ scenes, projectName, disabled, onProgress 
           <button onClick={() => window.studio.openExport(result.film.video)}>
             <Clapperboard size={16} />
             <div>
-              <strong>{result.film.duration.toFixed(1)} 秒 · {result.screen.quality}</strong>
-              <span>旁白 {result.voice.duration.toFixed(1)}s · 画面 {result.screen.duration.toFixed(1)}s · 用时 {result.elapsedSeconds}s</span>
+              <strong>{result.film.duration.toFixed(1)} {" " + ui("秒 ·") + " "}{result.screen.quality}</strong>
+              <span>{ui("旁白")} {result.voice.duration.toFixed(1)}s · {ui("画面")} {result.screen.duration.toFixed(1)}s · {ui("用时")} {result.elapsedSeconds}s</span>
             </div>
-            <em className="completed">完成</em>
+            <em className="completed">{ui("完成")}</em>
           </button>
           {result.film.srt && (
             <button onClick={() => window.studio.openExport(result.film.srt as string)}>
               <FolderOpen size={16} />
-              <div><strong>外挂字幕</strong><span>未烧录进画面</span></div>
+              <div><strong>{ui("外挂字幕")}</strong><span>{ui("未烧录进画面")}</span></div>
               <em className="completed">SRT</em>
             </button>
           )}

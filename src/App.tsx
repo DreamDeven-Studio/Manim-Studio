@@ -1,3 +1,4 @@
+import { ui, applyLanguage, message as uiMessage } from "./i18n";
 import {SceneStarter, starterTitle, starterKeys, sampleForSource} from "./SceneStarter";
 import MacCameraGizmo from "./MacCameraGizmo";
 import ProjectToolbar from "./ProjectToolbar";
@@ -6,7 +7,7 @@ import { useProjectList } from "./useProjectList";
 import { useMacPreview } from "./useMacPreview";
 import { useModalFocus } from "./useModalFocus";
 import AudioTrack from "./AudioTrack";
-import CeFilmPanel from "./CeFilmPanel";
+import CeFilmPanel, { isCommunityScene } from "./CeFilmPanel";
 import studioTheme from "../studio-theme.json";
 import * as React from "react";
 // @ts-ignore: shared JavaScript hook ships unchanged in the installed patch.
@@ -100,7 +101,7 @@ const DEFAULT_CONFIG: StudioConfig = {
   provider: window.studioStore ? "openai-compatible" : "codex",
   baseUrl: "https://api.deepseek.com",
   model: window.studioStore ? "deepseek-flash" : "deepseek-chat",
-  language: "zh-CN",
+  language: "system",
   apiKeyConfigured: false,
   projectName: "",
   projectPath: "",
@@ -209,18 +210,18 @@ function mergeHunks(original: string, hunks: DiffHunk[], choices: Record<number,
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  return new Intl.DateTimeFormat(document.documentElement.lang, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
 
 function formatExportMeta(item: ExportRecord) {
   if (!item.format) return item.quality;
   const size = item.width && item.height ? `${item.width}×${item.height}` : item.quality;
-  return `${item.format.toUpperCase()} · ${size}${item.fps ? ` · ${item.fps} FPS` : ""}${item.transparent ? " · 透明" : ""}`;
+  return `${item.format.toUpperCase()} · ${size}${item.fps ? ` · ${item.fps} FPS` : ""}${item.transparent ? " " + ui("· 透明") : ""}`;
 }
 
 function formatExportProgress(item: ExportRecord) {
-  if (item.progress === 99) return "正在合成";
-  return item.progressKnown === false ? `已渲染 ${Math.floor(item.renderedTime || 0)} 秒` : `${Math.round(item.progress)}%`;
+  if (item.progress === 99) return ui("正在合成");
+  return item.progressKnown === false ? `${ui("已渲染")} ${Math.floor(item.renderedTime || 0)} ${ui("秒")}` : `${Math.round(item.progress)}%`;
 }
 
 
@@ -228,13 +229,13 @@ const SCENE_LABELS: Record<string,string> = {
   DotCloud:'粒子集',FullScreenRectangle:'全屏遮罩',MathTex:'公式',Sphere:'球体',Surface:'曲面',SurfaceMesh:'曲面网格',Text:'文字',Tex:'公式',TexText:'公式文字',Dot:'点',Dot3D:'三维点',Circle:'圆',Square:'正方形',Rectangle:'矩形',RoundedRectangle:'圆角矩形',Triangle:'三角形',Polygon:'多边形',Line:'线段',DashedLine:'虚线',Arrow:'箭头',Arrow3D:'三维箭头',Vector:'向量',Cube:'立方体',Prism:'棱柱',Cylinder:'圆柱',Cone:'圆锥',Torus:'圆环体',NumberPlane:'坐标平面',Axes:'坐标轴',ThreeDAxes:'三维坐标轴',NumberLine:'数轴',FunctionGraph:'函数曲线',ParametricCurve:'参数曲线',ParametricSurface:'参数曲面',VGroup:'对象组',Group:'对象组',Mobject:'对象',VMobject:'矢量对象',Object:'对象',Camera:'摄像机',ImageMobject:'图片',SVGMobject:'矢量图',Brace:'括号',Arc:'圆弧',Point:'点',ValueTracker:'数值控制器',DecimalNumber:'小数',Integer:'整数',Animation:'动画',GrowFromPoint:'从指定点展开',GrowFromCenter:'从中心展开',GrowArrow:'箭头生长',FadeIn:'淡入',FadeOut:'淡出',Write:'书写',ShowCreation:'绘制',Create:'绘制',Transform:'变换',ReplacementTransform:'替换变换',TransformMatchingShapes:'匹配形状变换',TransformMatchingTex:'匹配公式变换',Rotate:'旋转',MoveAlongPath:'沿路径移动',ApplyMethod:'属性变化',AnimationGroup:'组合动画',LaggedStart:'依次播放',Succession:'顺序播放',Wait:'等待',Indicate:'强调',Flash:'闪烁',Uncreate:'擦除',Unwrite:'擦除文字',DrawBorderThenFill:'描边后填充',Restore:'恢复',UpdateFromAlphaFunc:'逐帧更新',UpdateFromFunc:'逐帧更新',ApplyPointwiseFunction:'逐点变换',Homotopy:'连续变形',ShowPassingFlash:'流动高光',Circumscribe:'圈出强调'
 };
 const VARIABLE_LABELS: Record<string,string> = {sphere:'球体',mesh:'网格',arrows:'箭头组',arrow:'箭头',latitudes:'纬度',longitudes:'经度',latitude:'纬度',longitude:'经度',point:'点',points:'点集',direction:'方向',start:'起点',end:'终点',circle:'圆',square:'正方形',cube:'立方体',title:'标题',subtitle:'副标题',text:'文字',axes:'坐标轴',plane:'平面',graph:'曲线',curve:'曲线',ring:'圆环',dots:'点集',radius:'半径',vector:'向量',vectors:'向量组',label:'标签',labels:'标签组',equator:'赤道',surface:'曲面',camera:'摄像机'};
-function sceneTypeLabel(type: string) { return SCENE_LABELS[type] || (/[^\x00-\x7F]/.test(type) ? type : '对象'); }
+function sceneTypeLabel(type: string) { return ui(SCENE_LABELS[type] || "") || (/[^\x00-\x7F]/.test(type) ? type : ui('对象')); }
 function sceneObjectLabel(name: string, type: string) {
   if (/[^\x00-\x7F]/.test(name)) return name;
   const match=name.match(/^(.*?)(_?\d+)?$/),base=match?.[1] || name;
-  return (VARIABLE_LABELS[base.toLowerCase()] || base) + (match?.[2]?.replace('_',' ') || '');
+  return (ui(VARIABLE_LABELS[base.toLowerCase()] || "") || base) + (match?.[2]?.replace('_',' ') || '');
 }
-function sceneAnimationLabel(name: string) { return SCENE_LABELS[name] || (/[^\x00-\x7F]/.test(name) ? name : '动画'); }
+function sceneAnimationLabel(name: string) { return ui(SCENE_LABELS[name] || "") || (/[^\x00-\x7F]/.test(name) ? name : ui('动画')); }
 
 type SceneObjectInfo = { name: string; type: string; label?: string; description?:string; line: number; x: number; y: number; amplitude: number; offset: number; codeControlled: boolean; parent?: string; annotationType?: AnnotationKind | "connect" | "character" | "speech"; workPlane?: WorkPlane; members?: string[]; groups?: string[]; geometryGroup?: boolean; ggbSourceLabel?: string; ggbGroup?: string; ggbChild?: boolean; visible?: boolean };
 type TimelineClip = { id: string; label: string; target: string; start: number; duration: number; kind: "object" | "camera"; role: "enter" | "action" | "exit"; rateFunc: string; sourceLine: number; callLine?: number; callIndex: number; delay: number; grouped?: boolean; managed?: "exit-block"; blockBase?: number; spanStart?: number; spanEnd?: number; targetOccurrence?: number; editBlockedReason?: string; characterAction?: string; characterExpression?: string };
@@ -701,7 +702,7 @@ function insertAnnotation(source: string, request: AnnotationRequest, kind: Scen
     let scheduled = false;
     const calls = findSceneCalls(source);
     for (const call of calls) {
-      const duration = Math.max(0.1, call.kind === "wait" ? Number(/^\s*([\d.]+)/.exec(call.body)?.[1] || 1) : Number(readTopLevelCallArgument(call.body, "run_time") || 1));
+      const duration = Math.max(0.1, call.kind === "wait" ? Number(/^\s*([\d.]+)/.exec(call.body)?.[1] || 1) : (Number(readTopLevelCallArgument(call.body, "run_time")) || 1));
       const callEnd = cursor + duration;
       if (entryStartTime < callEnd - 1e-6) {
         const localStart = Math.max(0, entryStartTime - cursor);
@@ -1073,7 +1074,7 @@ function parseSceneModel(source: string, sceneName?: string) {
   for (const call of findSceneCalls(sourceWithoutExitBlock)) {
     const kind = call.kind;
     const body = call.body;
-    const duration = kind === "wait" ? Number(/^\s*([\d.]+)/.exec(body)?.[1] || 1) : Number(readTopLevelCallArgument(body, "run_time") || 1);
+    const duration = kind === "wait" ? Number(/^\s*([\d.]+)/.exec(body)?.[1] || 1) : (Number(readTopLevelCallArgument(body, "run_time")) || 1);
     let callDuration = duration;
     const isStudioDelay = kind === "wait" && /# studio-delay:clip-\d+\b/.test(call.tail);
     if (kind === "wait") pendingStudioDelay = isStudioDelay ? duration : 0;
@@ -1117,7 +1118,7 @@ function parseSceneModel(source: string, sceneName?: string) {
     let addedAt = 0;
     for (const call of findSceneCalls(sourceWithoutExitBlock)) {
       if (call.index >= added.index) break;
-      const duration = call.kind === "wait" ? Number(/^\s*([\d.]+)/.exec(call.body)?.[1] || 1) : Number(readTopLevelCallArgument(call.body, "run_time") || 1);
+      const duration = call.kind === "wait" ? Number(/^\s*([\d.]+)/.exec(call.body)?.[1] || 1) : (Number(readTopLevelCallArgument(call.body, "run_time")) || 1);
       addedAt += Math.max(0.1, duration);
     }
     clips.push({ id: `instant-${object.name}`, label: "立即出现", target: object.name, start: addedAt, duration: 0.1, kind: "object", role: "enter", rateFunc: "linear", sourceLine: source.slice(0, added.index).split("\n").length, callIndex: clipIndex++, delay: 0 });
@@ -2136,7 +2137,7 @@ function ensureDefaultExitBlock(source: string) {
   // Character actions/updaters have their own timestamps, but do not advance
   // Python's scene clock. Offset the exit from real play/wait execution time.
   const runtimeBase = findSceneCalls(source).reduce((cursor, call) => {
-    const duration = call.kind === "wait" ? Number(/^\s*([\d.]+)/.exec(call.body)?.[1] || 1) : Number(readTopLevelCallArgument(call.body, "run_time") || 1);
+    const duration = call.kind === "wait" ? Number(/^\s*([\d.]+)/.exec(call.body)?.[1] || 1) : (Number(readTopLevelCallArgument(call.body, "run_time")) || 1);
     const spans = [...call.body.matchAll(/time_span\s*=\s*\([\d.]+\s*,\s*([\d.]+)\)/g)].map((match) => Number(match[1]));
     return cursor + Math.max(duration, ...spans);
   }, 0);
@@ -2239,10 +2240,21 @@ function App() {
     catch { return {}; }
   }, []) as Partial<{ sidebarWidth: number; codePanelWidth: number; timelineHeight: number; consoleHeight: number; layoutWidth:number;sidebarVisible:boolean;codeVisible:boolean;timelineVisible:boolean;consoleVisible:boolean }>;
   const [view, setView] = useState<"projects" | "studio">("projects");
+  useEffect(()=>{
+    const refresh=()=>void window.studioLanguage?.select().then(({language,choice})=>{
+      if(document.documentElement.lang!==language){
+        applyLanguage(language);
+        setConfig(previous=>({...previous,language:choice}));
+      }
+    }).catch(console.error);
+    window.addEventListener('focus',refresh);
+    return ()=>window.removeEventListener('focus',refresh);
+  },[]);
   const [config, setConfig] = useState<StudioConfig>(DEFAULT_CONFIG);
   useEffect(()=>{let style=document.getElementById('studio-selected-font');if(!style){style=document.createElement('style');style.id='studio-selected-font';document.head.appendChild(style)}style.textContent=config.uiFontCss || '';},[config.uiFontCss]);
   useEffect(() => { const refresh = () => { void window.studio.getConfig().then(setConfig).catch(() => {}); }; window.addEventListener('studio-runtime-ready', refresh); return () => window.removeEventListener('studio-runtime-ready', refresh); }, []);
   const { projectList, projectListReady, projectListError, refreshProjects } = useProjectList(view === "projects");
+  useEffect(()=>{const imported=(event:Event)=>{void refreshProjects((event as CustomEvent).detail)};window.addEventListener("studio-imported",imported);return()=>window.removeEventListener("studio-imported",imported)},[refreshProjects]);
   const [projectSort, setProjectSort] = useState<ProjectSort>("default");
   const projectHome = useRef<HTMLElement>(null);
   const projectScroll = useRef(0);
@@ -2262,7 +2274,26 @@ function App() {
   const [runtimeDependencyStop, setRuntimeDependencyStop] = useState<ImportedDependency[] | null>(null);
   const [pendingTrash, setPendingTrash] = useState<{name:string;kind?:'folder';count?:number} | null>(null);
   const [toast, setToast] = useState<{ tone: "info" | "error" | "success"; message: string } | null>(null);
+  useEffect(() => {
+    const importStatus=(event:Event)=>{
+      const result=(event as CustomEvent).detail;
+      setProjectBusy(result.busy);
+      if (result.busy || result.canceled) return;
+      if (!result.ok) setToast({tone:"error",message:result.message || ui("导入失败")});
+      else if (result.imported !== undefined) setToast({tone:"success",message:
+        uiMessage("已导入 {count} 个项目",{count:result.imported})+" · "+uiMessage("跳过 {count} 个已有副本",{count:result.skipped})});
+      else setToast({tone:"success",message:uiMessage("已导入项目“{name}”",{name:result.name})});
+    };
+    window.addEventListener("studio-import-status",importStatus);
+    return ()=>window.removeEventListener("studio-import-status",importStatus);
+  },[]);
   const [code, setCode] = useState("");
+  const community = useMemo(()=>isCommunityScene(code), [code]);
+  const projectNameRef = useRef(config.projectName);
+  projectNameRef.current = config.projectName;
+  const previewRequest = useRef(0);
+  const proxySourceRef = useRef<string | null>(null);
+  const activeEngineRef = useRef<{project: string; community: boolean} | null>(null);
   const [savedCode, setSavedCode] = useState("");
   const [scenes, setScenes] = useState<string[]>(["MainScene"]);
   const [sceneInsights, setSceneInsights] = useState<ThreeBlueOneBrownSceneInsight[]>([]);
@@ -2286,6 +2317,7 @@ function App() {
   const [scenePaused, setScenePaused] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [previewEmbedded, setPreviewEmbedded] = useState(false);
+  const [filmActivity,setFilmActivity] = useState(false);
   const [lightRendering,setLightRendering] = useState(false);
   const [lightPending,setLightPending] = useState(false);
   const [storageWarning, setStorageWarning] = useState("");
@@ -2298,7 +2330,7 @@ function App() {
   const [hybridSeeking, setHybridSeeking] = useState(false);
   const [timelineScrubbing, setTimelineScrubbing] = useState(false);
   const [proxyUrl, setProxyUrl] = useState<string | null>(null);
-  const [proxyStatus, setProxyStatus] = useState("等待生成时间线代理");
+  const [proxyStatus, setProxyStatus] = useState("");
   const [proxyRendering, setProxyRendering] = useState(false);
   const [videoDuration, setVideoDuration] = useState(0);
   const [videoPlaying, setVideoPlaying] = useState(false);
@@ -2331,6 +2363,11 @@ function App() {
   const exportStarting = useRef(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const dockRef=useRef<DockHandle>(null);
+  // Opening a CE project from a cold start may mount the dock well after
+  // the project data arrives. Wait for the portal host, not a fixed delay.
+  React.useLayoutEffect(() => {
+    if (view === "studio" && community) dockRef.current?.open("exports");
+  }, [view, config.projectName, community]);
   const [dockPreviewVisible,setDockPreviewVisible]=useState(true);
   useEffect(()=>{if(proposal)dockRef.current?.open('code');},[proposal]);
   const [sidebarView, setSidebarView] = useState<"explorer" | "ai" | "exports">("ai");
@@ -2364,9 +2401,7 @@ function App() {
   const consoleRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<any>(null);
   const codeHighlightRef = useRef<any>(null);
-  const viewportSlotRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const previewBoundsRef = useRef("");
   const lastViewportPointerRef = useRef<AnnotationRequest>({ world: [0, 0, 0], fixed: [0, 0, 0], target: null, targetType: null });
   const proxyVideoRef = useRef<HTMLVideoElement>(null);
   const playheadRef = useRef(0);
@@ -2404,7 +2439,6 @@ function App() {
   const selectedSceneButtonRef = useRef<HTMLButtonElement | null>(null);
   const qualityRef = useRef<PreviewQuality>("medium");
   const workPlaneRef = useRef<WorkPlane>("xy");
-  const [viewportSize, setViewportSize] = useState({ width: 16, height: 9 });
 
   useEffect(() => {
     localStorage.setItem("manim-studio-layout", JSON.stringify({ sidebarWidth, codePanelWidth, timelineHeight, consoleHeight, layoutWidth,sidebarVisible,codeVisible,timelineVisible,consoleVisible }));
@@ -2602,14 +2636,16 @@ function App() {
     await window.studio.saveObjectKeyframes({ version: 1, objects: snapshot.objectKeyframes || {} });
     await window.studio.saveBaseTransforms({ version: 1, objects: snapshot.baseTransforms || {} });
     setPlayhead(snapshot.playhead);
-    setHybridSeeking(true);
-    window.studio.seekExactFrame(selectedScene, snapshot.playhead, snapshot.code);
+    const previewLive = !isCommunityScene(snapshot.code) && !storageWarning;
+    setHybridSeeking(previewLive);
+    if (previewLive) window.studio.seekExactFrame(selectedScene, snapshot.playhead, snapshot.code);
     const saved = await window.studio.saveScene(snapshot.code);
     if (!saved.ok) {
       setHybridSeeking(false);
       return setToast({ tone: "error", message: saved.message });
     }
     setSavedCode(saved.content || snapshot.code);
+    if (!previewLive) return;
     const live = sceneRunning
       ? await window.studio.seekLiveScene(snapshot.playhead, { sceneName: selectedScene, quality, startPaused: true, timelineDuration: timelineDurationRef.current })
       : await window.studio.runScene({ sceneName: selectedScene, quality, startTime: snapshot.playhead, startPaused: true, timelineDuration: timelineDurationRef.current });
@@ -2678,6 +2714,7 @@ function App() {
     if(objectQuery && ![objectTitle(object),object.description,object.name,object.type,sceneTypeLabel(object.type)].join(" ").toLowerCase().includes(objectQuery.trim().toLowerCase()))setObjectQuery("");
     requestAnimationFrame(()=>document.querySelector<HTMLElement>(`.object-section [data-object-name="${object.name}"]`)?.scrollIntoView({block:"nearest"}));
     revealCode(object.line, object.name);
+    if (community || (storageWarning && !sceneRunning)) return;
     const current = await window.studio.focusObject(object.name,playhead,true);
     if(selectedObjectNameRef.current!==object.name)return;
     if(current.visible===true)return;
@@ -2796,7 +2833,13 @@ function App() {
   const localRunRef=useRef<()=>void>(()=>{});
   const [localRunning,setLocalRunning]=useState(false);
   const localSessionRef=useRef(false);
+  function requireManimGL() {
+    if (!isCommunityScene(codeRef.current)) return true;
+    setToast({tone:"info",message:ui("此工具只适用于 ManimGL 工程。")});
+    return false;
+  }
   async function runSelectedAnimation(){
+    if (!requireManimGL()) return;
     if(localRunning||proposal)return;
     const editor=editorRef.current, selection=editor?.getSelection();
     if(!editor||!selection||selection.isEmpty())return setToast({tone:'error',message:'请选中完整的 self.play / self.wait 动画语句'});
@@ -2834,16 +2877,18 @@ function App() {
   }
 
   async function recordCameraKeyframe() {
+    if (!requireManimGL()) return;
     const result = await window.studio.captureCamera();
     if (!result.ok || !result.pose) return setToast({ tone: "error", message: result.message });
     pushAppSnapshot();
     const time = playheadRef.current;
     const existing = cameraKeyframesRef.current.find((key) => Math.abs(key.time - time) <= .04);
     const next = [...cameraKeyframesRef.current.filter((key) => key !== existing), { id: existing?.id || `camera-${Date.now()}`, time, pose: result.pose.replace(/\s+/g, " "), rateFunc: existing?.rateFunc || "smooth" }].sort((left, right) => left.time - right.time);
-    await persistCameraTrack(next, `已记录 ${time.toFixed(1)} 秒的摄影机关键帧；可以继续拖动到下一个机位`);
+    await persistCameraTrack(next, uiMessage("已记录 {time} 秒的摄影机关键帧；可以继续拖动到下一个机位",{time:time.toFixed(1)}));
   }
 
   async function recordObjectKeyframe() {
+    if (!requireManimGL()) return;
     if (selectedObjectNameRef.current === "摄像机") return recordCameraKeyframe();
     const result = await window.studio.captureObjectTransform(selectedObjectNameRef.current || undefined);
     if (!result.ok || !result.name || !Array.isArray(result.matrix) || result.matrix.length !== 16) {
@@ -2870,7 +2915,7 @@ function App() {
     const saved = await window.studio.saveObjectKeyframes({ version: 1, objects: next });
     if (!saved.ok) return setToast({ tone: "error", message: saved.message });
     const time = playheadRef.current;
-    setToast({ tone: "success", message: `已在 ${time.toFixed(2)} 秒为 ${target} 插入全部变换关键帧` });
+    setToast({ tone: "success", message: uiMessage("已在 {time} 秒为 {name} 插入全部变换关键帧",{time:time.toFixed(2),name:target}) });
   }
 
   async function persistObjectKeyframes(next: Record<string, ObjectTransformKeyframe[]>, _targetTime: number, message: string) {
@@ -2888,7 +2933,7 @@ function App() {
     pushAppSnapshot();
     const next = { ...objectKeyframesRef.current, [target]: (objectKeyframesRef.current[target] || []).map((key) => key.id === id ? { ...key, time: Math.max(0, time) } : key).sort((left, right) => left.time - right.time) };
     setPlayhead(Math.max(0, time));
-    void persistObjectKeyframes(next, Math.max(0, time), `关键帧已移动到 ${Math.max(0, time).toFixed(2)} 秒`);
+    void persistObjectKeyframes(next, Math.max(0, time), uiMessage("关键帧已移动到 {time} 秒",{time:Math.max(0, time).toFixed(2)}));
   }
 
   function deleteObjectKeyframe(target: string, id: string) {
@@ -2910,6 +2955,7 @@ function App() {
   }
 
   function applyCameraAnimation() {
+    if (!requireManimGL()) return;
     if (cameraKeyframes.length < 2) return setToast({ tone: "info", message: "至少需要两个摄像机关键帧。" });
     pushAppSnapshot();
     void syncCameraTrack(cameraKeyframes, playhead, "运镜已根据摄影机轨道重新生成");
@@ -2953,7 +2999,7 @@ function App() {
     pushAppSnapshot();
     const next = cameraKeyframes.map((key) => key.id === id ? { ...key, time: Math.max(0, time) } : key).sort((left, right) => left.time - right.time);
     setPlayhead(Math.max(0, time));
-    void persistCameraTrack(next, `摄影机关键帧已移动到 ${Math.max(0, time).toFixed(2)} 秒`);
+    void persistCameraTrack(next, uiMessage("摄影机关键帧已移动到 {time} 秒",{time:Math.max(0, time).toFixed(2)}));
   }
 
   function deleteCameraKeyframe(id: string) {
@@ -2981,6 +3027,12 @@ function App() {
       setPreviewEmbedded(status.embedded);
       setPreviewMessage(status.message);
       if (status.embedded) setStorageWarning("");
+      if (status.interrupted) {
+        liveSeekPendingRef.current = false;
+        liveSeekTargetRef.current = null;
+        setHybridSeeking(false);
+        setToast({tone:"error",message:ui(status.message)});
+      }
       if (/失败/.test(status.message)) { setSceneRunning(false); sceneRunningRef.current=false; setPreviewEmbedded(false); setHybridSeeking(false); setExactFrameRendering(false); setConsoleOpen(true); }
       // Docking only means the native surface is in the right rectangle.  The
       // new scene can still be reconstructing from zero, so keep the exact
@@ -3014,13 +3066,16 @@ function App() {
       void window.studio.setPointLabel({ name: request.name, text: value.trim(), visible: true });
     }) : () => {};
     const offProxy = window.studio.onProxyStatus((status) => {
+      if (!pendingProxyPlaybackRef.current ||
+          (status.project && projectNameRef.current !== status.project) ||
+          (status.scene && selectedSceneRef.current !== status.scene)) return;
       setProxyStatus(status.message);
       setProxyRendering(status.status === "rendering");
       if (status.url) setProxyUrl(status.url);
       if (status.status === "failed") {
         setReplaySession(false);
         pendingProxyPlaybackRef.current = false;
-        setToast({ tone: "error", message: status.message });
+        setToast({ tone: "error", message: ui(status.message) });
       }
     });
     let exactImageSequence = 0;
@@ -3059,7 +3114,7 @@ function App() {
         setExactFrameRendering(false);
         setHybridSeeking(false);
         if (status.code === "DEPENDENCIES_MISSING") setRuntimeDependencyStop(status.missing || []);
-        else setToast({ tone: "error", message: status.message });
+        else setToast({ tone: "error", message: ui(status.message) });
       }
     });
     const offLastFrame = window.studio.onLastFrame(setLastFrame);
@@ -3183,55 +3238,6 @@ function App() {
     return () => window.clearInterval(timer);
   }, [proxyUrl, videoPlaying, timelineDuration]);
 
-  useEffect(() => {
-    const slot = viewportSlotRef.current;
-    if (!slot || view !== "studio") return;
-    const fitViewport = () => {
-      const rect = slot.getBoundingClientRect();
-      const paletteWidth = annotationPalette ? 246 : 0;
-      const availableWidth = Math.max(1, rect.width - 20 - paletteWidth);
-      const availableHeight = Math.max(1, rect.height - 20);
-      let width = availableWidth;
-      let height = width * 9 / 16;
-      if (height > availableHeight) {
-        height = availableHeight;
-        width = height * 16 / 9;
-      }
-      setViewportSize((current) => {
-        const next = { width: Math.round(width), height: Math.round(height) };
-        return current.width === next.width && current.height === next.height ? current : next;
-      });
-    };
-    const observer = new ResizeObserver(fitViewport);
-    observer.observe(slot);
-    fitViewport();
-    return () => observer.disconnect();
-  }, [view, Boolean(annotationPalette)]);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || view !== "studio") return;
-    const publishBounds = () => {
-        const rect = viewport.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        const bounds = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
-        const signature = `${bounds.x}:${bounds.y}:${bounds.width}:${bounds.height}`;
-        if (signature === previewBoundsRef.current) return;
-        previewBoundsRef.current = signature;
-        window.studio.setPreviewBounds(bounds);
-    };
-    const observer = new ResizeObserver(publishBounds);
-    observer.observe(viewport);
-    window.addEventListener("resize", publishBounds);
-    const geometryTimer=window.setInterval(publishBounds,250);
-    publishBounds();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", publishBounds);
-      window.clearInterval(geometryTimer);
-    };
-  }, [consoleOpen, previewFocus, view]);
-
   const modalOpen = sampleOpen || blenderImportOpen || settingsOpen || hintsOpen || historyOpen || exportDialogOpen || shortcutsOpen || animationCatalogOpen || Boolean(configDoc) || Boolean(timelineMenu) || Boolean(projectDialog) || import3b1bOpen || Boolean(runtimeDependencyStop) || Boolean(pendingTrash);
 
   useEffect(() => {
@@ -3287,29 +3293,29 @@ function App() {
   },[]);
   const dirty = code !== savedCode;
   useEffect(() => {
-    window.studioDocument.update({ dirty: view === "studio" && dirty, busy: exporting || aiBusy || reviewBusy || projectBusy, name: view === "studio" ? config.projectName : "" });
-  }, [dirty, view, exporting, aiBusy, reviewBusy, projectBusy, config.projectName]);
+    window.studioDocument.update({ dirty: view === "studio" && dirty, busy: exporting || aiBusy || filmActivity || reviewBusy || projectBusy, name: view === "studio" ? config.projectName : "" });
+  }, [dirty, view, exporting, aiBusy, filmActivity, reviewBusy, projectBusy, config.projectName]);
   useEffect(() => window.studioDocument.onCloseSave(async () => {
     const source = codeRef.current;
     const result = await save(false);
     return { ok: result.ok && (codeRef.current === source || codeRef.current === result.content) };
   }), [selectedScene, playhead, code, savedCode]);
-  const studioScrub = useScrubPreview(React, {project: config.projectName, scene: selectedScene, source: code, dirty, paused: scenePaused, enabled: view === "studio" && !exporting, hybrid: hybridSeeking, keys: objectKeyframes, font: config.videoFont, onPreview: setHybridSeeking});
-  const macLive = useMacPreview(config.projectName, selectedScene, IS_MAC && view === "studio" && sceneRunning && !exporting);
+  const studioScrub = useScrubPreview(React, {project: config.projectName, scene: selectedScene, source: code, dirty, paused: scenePaused, enabled: view === "studio" && !exporting && !community, hybrid: hybridSeeking, keys: objectKeyframes, font: config.videoFont, onPreview: setHybridSeeking});
+  const macLive = useMacPreview(config.projectName, selectedScene, IS_MAC && view === "studio" && sceneRunning && !exporting && !community);
   const replacementFrameReady = Boolean(exactFrameUrl) || studioScrub.hasFrame;
   useEffect(() => {
     // A seek request alone must never hide the only displayable surface.
-    const visible = view === "studio" && dockPreviewVisible && !(hybridSeeking && replacementFrameReady) && !replaySession && !layoutDragging && !modalOpen && !exporting;
+    const visible = !community && view === "studio" && dockPreviewVisible && !(hybridSeeking && replacementFrameReady) && !replaySession && !layoutDragging && !modalOpen && !exporting;
     let cancelled = false;
     void window.studio.setPreviewVisible(visible).then(() => {
       if (!cancelled && visible && !hybridSeeking) studioScrub.releaseFrame();
     });
     return () => { cancelled = true; };
-  }, [exporting, hybridSeeking, replacementFrameReady, replaySession, layoutDragging, modalOpen, view, dockPreviewVisible]);
+  }, [exporting, hybridSeeking, replacementFrameReady, replaySession, layoutDragging, modalOpen, view, dockPreviewVisible, community]);
 
 
   async function openProject(name: string) {
-    if (exporting || aiBusy || reviewBusy) return;
+    if (exporting || filmActivity || aiBusy || reviewBusy) return;
     if (view === "studio" && codeRef.current !== savedCode) {
       const saved = await window.studio.saveScene(codeRef.current);
       if (!saved.ok) { setToast({ tone: "error", message: saved.message }); return; }
@@ -3323,6 +3329,10 @@ function App() {
       if (result.ok) {
         const [storedObjectKeys, storedBaseTransforms] = await Promise.all([window.studio.getObjectKeyframes(), window.studio.getBaseTransforms()]);
         const normalizedContent = result.content;
+        const ce = isCommunityScene(normalizedContent);
+        ++previewRequest.current;
+        setProxyUrl(null); setProxyStatus(""); setProxyRendering(false);
+        pendingProxyPlaybackRef.current = false;
         setConfig(result.config);
         setCode(normalizedContent);
         setSavedCode(normalizedContent);
@@ -3350,16 +3360,18 @@ function App() {
         appRedoRef.current = [];
         const openedDuration = Math.max(parseSceneModel(normalizedContent, firstScene).duration, ...parseCameraKeyframes(normalizedContent).map((key) => key.time + .25), ...Object.values(storedObjectKeys.objects || {}).flat().map((key) => key.time + .25));
         setPreviewMode("interactive");
-        setHybridSeeking(!result.storageIssue);
+        setHybridSeeking(!ce && !result.storageIssue);
         setTimelineScrubbing(false);
         setPlayhead(0);
         setExactFrameUrl(null);
         setExactFrameBackUrl(null);
         exactFrameUrlRef.current = null;
-        if (!result.storageIssue) void window.studio.seekExactFrame(firstScene, 0, normalizedContent);
+        // launch_live owns first-frame delivery. Starting a separate exact
+        // worker here would immediately cancel its cold start.
         setLogs([`✓ 已打开项目：${name}`]);
         const openingRequest = ++liveSeekRequestRef.current;
-        if (result.storageIssue) {
+        if (ce || result.storageIssue) {
+          if (ce) setPreviewMessage("");
           liveSeekPendingRef.current = false;
           liveSeekTargetRef.current = null;
           sceneRunningRef.current = false;
@@ -3394,6 +3406,7 @@ function App() {
   }
 
   async function importBlender(fps: number) {
+    if (!requireManimGL()) return;
     if (projectBusy) return;
     setProjectBusy(true);
     const scene = selectedSceneRef.current;
@@ -3455,10 +3468,14 @@ function App() {
   }
 
   async function importGgb() {
+    if (!requireManimGL()) return;
     if (projectBusy) return;
     setProjectBusy(true);
     try {
-      const result = await window.studio.importGgb();
+      // The GeoGebra importer works against the on-disk scene. Never
+      // replace pending Monaco edits with a merge based on an older copy.
+      if (codeRef.current !== savedCode && !(await save(false)).ok) return;
+      const result = await window.studio.importGgb(selectedScene);
       if (result.canceled) return;
       if (!result.ok || !result.content) {
         setToast({ tone: "error", message: result.message || "GGB 导入失败。" });
@@ -3533,7 +3550,7 @@ function App() {
         setProjectTab("active");
         setProjectSearch("");
         setProjectDialog(null);
-        setToast({ tone: "success", message: `已创建项目“${result.name}”` });
+        setToast({ tone: "success", message: uiMessage("已创建项目“{name}”",{name:result.name}) });
         if (result.name) await openProject(result.name);
         return result;
       }
@@ -3543,7 +3560,7 @@ function App() {
       if (!result.ok) return result;
       await refreshProjects(result.data);
       setProjectDialog(null);
-      setToast({ tone: "success", message: `项目已重命名为“${result.name}”` });
+      setToast({ tone: "success", message: uiMessage("项目已重命名为“{name}”",{name:result.name}) });
       return result;
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : String(error) };
@@ -3553,10 +3570,12 @@ function App() {
   }
 
   async function returnToProjects() {
-    if (exporting || aiBusy || reviewBusy || projectBusy) return false;
+    if (exporting || filmActivity || aiBusy || reviewBusy || projectBusy) return false;
     if (codeRef.current !== savedCode && !(await save(false)).ok) return false;
     pendingProxyPlaybackRef.current=false;++proxyPlaybackRequestRef.current;proxyVideoRef.current?.pause();setVideoPlaying(false);setReplaySession(false);
-    if (sceneRunning) await window.studio.stopScene();
+    ++previewRequest.current;
+    await window.studio.stopScene();
+    setProxyRendering(false);setProxyUrl(null);
     ++liveSeekRequestRef.current;
     liveSeekPendingRef.current=false;
     liveSeekTargetRef.current=null;
@@ -3574,7 +3593,7 @@ function App() {
       const result = pendingTrash.kind==='folder' ? await window.studio.trashProjectFolder(pendingTrash.name) : await window.studio.trashProject(pendingTrash.name);
       if (result.ok) {
         await refreshProjects(result.data);
-        setToast({ tone: "success", message: `“${pendingTrash.name}”已移入回收站` });
+        setToast({ tone: "success", message: uiMessage("“{name}”已移入回收站",{name:pendingTrash.name}) });
         setPendingTrash(null);
       } else setToast({ tone: "error", message: result.message });
     } finally {
@@ -3584,7 +3603,7 @@ function App() {
 
   async function save(refreshProxy = true) {
     const source = codeRef.current;
-    const normalizedCode = migrateManagedSceneSource(source);
+    const normalizedCode = isCommunityScene(source) ? source : migrateManagedSceneSource(source);
     const result = await window.studio.saveScene(normalizedCode);
     if (result.ok) {
       const saved = result.content ?? normalizedCode;
@@ -3595,7 +3614,7 @@ function App() {
         setScenes(result.scenes);
         if (!result.scenes.includes(selectedScene)) setSelectedScene(result.scenes[0]);
       }
-      if (refreshProxy && !storageWarning) {
+      if (refreshProxy && !storageWarning && !isCommunityScene(saved)) {
         window.studio.seekExactFrame(selectedScene, playhead, saved);
         setProxyUrl(null);
         // Saving is an editing operation, not a request to render the entire
@@ -3649,12 +3668,12 @@ function App() {
       title={[item.sceneName, meta, item.error, label].filter(Boolean).join("\n")}
       onClick={() => void handleExportAction(item)}>
       <FileVideo size={16} /><div><strong>{item.sceneName}</strong><span>{detail}</span></div>
-      <em className={item.status}>{item.status === "completed" ? "已完成" : item.status === "rendering" ? formatExportProgress(item) : item.status === "cancelled" ? "已取消" : "失败"}{canRetry && " · 重试"}</em>
+      <em className={item.status}>{item.status === "completed" ? ui("已完成") : item.status === "rendering" ? formatExportProgress(item) : item.status === "cancelled" ? ui("已取消") : ui("失败")}{canRetry && " " + ui("· 重试")}</em>
     </button>;
   }
 
   async function startExport(options: StudioExportOptions) {
-    if (exportStarting.current || projectBusy || exporting) return;
+    if (exportStarting.current || projectBusy || exporting || filmActivity) return;
     setExportDialogOpen(false);
     setExportResult(null);
     setToast(null);
@@ -3674,8 +3693,9 @@ function App() {
       const result = await window.studio.enableLightRendering();
       if(!result.ok) return setToast({tone:"error",message:result.message});
       setLightRendering(true);
+      setStorageWarning("");
       setHybridSeeking(false);
-      await run(false);
+      if (!community) await run(false, undefined, true);
     } catch(error) {
       setToast({tone:"error",message:error instanceof Error ? error.message : "轻量渲染未能启动"});
     } finally {
@@ -3684,13 +3704,96 @@ function App() {
     }
   }
 
-  async function run(exportVideo = false, exportOptions?: StudioExportOptions) {
+  // Invalidate the rendered movie on every save path (editor, timeline,
+  // parameter, undo and accepted proposal), including a change of engine.
+  React.useLayoutEffect(() => {
+    const prior = activeEngineRef.current;
+    activeEngineRef.current = view === "studio" ? {project: config.projectName, community} : null;
+    if (!prior || view !== "studio" || prior.project !== config.projectName) {
+      proxySourceRef.current = null;
+      return;
+    }
+    const changedEngine = prior.community !== community;
+    const staleMovie = proxySourceRef.current !== null && proxySourceRef.current !== savedCode;
+    if (changedEngine || staleMovie) {
+      proxySourceRef.current = null;
+      setProxyUrl(null);
+      setHybridSeeking(false);
+      void stopCommunityPreview();
+      if (changedEngine) {
+        setTimelineMenu(null);
+        setBlenderImportOpen(false);
+        setExactFrameUrl(null);
+        setExactFrameBackUrl(null);
+        localSessionRef.current = false;
+      }
+    }
+  }, [view, config.projectName, community, savedCode]);
+
+  async function stopCommunityPreview() {
+    ++previewRequest.current;
+    pendingProxyPlaybackRef.current = false;
+    ++proxyPlaybackRequestRef.current;
+    proxyVideoRef.current?.pause();
+    setVideoPlaying(false);setReplaySession(false);
+    setProxyRendering(false);setProxyStatus("");
+    if (!exporting && !filmActivity && (proxyRendering || sceneRunningRef.current)) await window.studio.stopScene();
+  }
+
+  function seekCommunity(value:number) {
+    const video=proxyVideoRef.current;
+    if (video && Number.isFinite(video.duration)) video.currentTime=Math.min(value,video.duration);
+    setPlayhead(value);setTimelineScrubbing(false);
+  }
+
+  async function playCommunity() {
+    if (exporting || filmActivity || projectBusy || playPauseBusyRef.current) return;
+    if (proxyRendering) { await stopCommunityPreview();return; }
+    const video=proxyVideoRef.current;
+    if (video && !video.paused) {video.pause(); setVideoPlaying(false);return;}
+    if (!dirty && proxyUrl && video && video.readyState>0) {
+      try {setReplaySession(true);await startProxyPlayback();}
+      catch (err) {setToast({tone:"error",message:String(err)});}
+      return;
+    }
+    const request=++previewRequest.current;
+    proxySourceRef.current=codeRef.current;
+    playPauseBusyRef.current=true;
+    try {
+      const saved = dirty ? await save(false) : null;
+      if (request!==previewRequest.current || (saved && !saved.ok) || codeRef.current!==proxySourceRef.current) return;
+      if (saved?.scenes?.length && !saved.scenes.includes(selectedScene)) {
+        setSelectedScene(saved.scenes[0]);
+        setToast({tone:"info",message:ui("场景类已更新，请重新播放。")});
+        return;
+      }
+      if (sceneRunningRef.current) await window.studio.stopScene();
+      if (request!==previewRequest.current) return;
+      pendingProxyPlaybackRef.current=true;
+      setProxyRendering(true);setProxyStatus("");setProxyUrl(null);
+      setReplaySession(true);setHybridSeeking(false);
+      const done=await window.studio.generateProxy(selectedScene,quality);
+      if (!done.ok) throw new Error(done.message);
+    } catch(error) {
+      if (request===previewRequest.current) {
+        setProxyRendering(false);setReplaySession(false);pendingProxyPlaybackRef.current=false;
+        setToast({tone:"error",message:error instanceof Error ? error.message : String(error)});
+      }
+    } finally {playPauseBusyRef.current=false;}
+  }
+
+  async function run(exportVideo = false, exportOptions?: StudioExportOptions, startPaused = false) {
+    if (filmActivity) return;
+    if (isCommunityScene(codeRef.current)) {
+      if (!exportVideo) return playCommunity();
+      await stopCommunityPreview();
+    }
     const saved = await save(false);
     if (!saved.ok) return;
     if (exportVideo && sceneRunning) await window.studio.stopScene();
     liveTimeFloorRef.current = exportVideo ? 0 : playhead;
     if (!exportVideo) sceneRunningRef.current = true;
-    const result = await window.studio.runScene({ exportVideo, sceneName: selectedScene, quality, exportOptions, startTime: exportVideo ? 0 : playhead, timelineDuration: timelineDurationRef.current });
+    const result = await window.studio.runScene({ exportVideo, sceneName: selectedScene, quality, exportOptions, startPaused, startTime: exportVideo ? 0 : playhead, timelineDuration: timelineDurationRef.current });
     if (result.ok) setStorageWarning("");
     // The playback-state event owns the busy flag. A fast launch failure can
     // finish before the IPC response arrives, so never restore it here.
@@ -3716,6 +3819,7 @@ function App() {
   }
 
   function previewUnifiedScrub(value: number) {
+    if (community) {seekCommunity(value);return;}
     if (storageWarning && !sceneRunningRef.current) { setPlayhead(value); return; }
     if (scrubPausedIntentRef.current === null) scrubPausedIntentRef.current = liveSeekPendingRef.current ? liveSeekDesiredPausedRef.current : scenePausedRef.current;
     if (studioScrub.scrub(value)) { setTimelineScrubbing(true); setPlayhead(value); scrubPreviewTimeRef.current = value; return; }
@@ -3739,6 +3843,7 @@ function App() {
   }
 
   async function seekTimeline(value: number) {
+    if (community) {seekCommunity(value);return;}
     const resumePaused = scrubPausedIntentRef.current ?? true;
     scrubPausedIntentRef.current = null;
     if (storageWarning && !sceneRunningRef.current) {
@@ -3795,7 +3900,11 @@ function App() {
   }
 
   async function changeSelectedScene(sceneName: string) {
-    if (exporting || exportStarting.current || sceneName === selectedScene) return;
+    if (exporting || filmActivity || exportStarting.current || sceneName === selectedScene) return;
+    if (community) {
+      await stopCommunityPreview();setSelectedScene(sceneName);setExportResult(null);setPlayhead(0);setProxyUrl(null);
+      return;
+    }
     if (sceneRunningRef.current) await window.studio.stopScene();
     setSelectedScene(sceneName);
     setExportResult(null);
@@ -3808,19 +3917,17 @@ function App() {
     setExactFrameBackUrl(null);
     exactFrameUrlRef.current = null;
     window.studio.seekExactFrame(sceneName, 0, codeRef.current, "draft");
-    const cached = await window.studio.getProxy(sceneName);
-    if (cached) setProxyUrl(cached);
-    else void window.studio.generateProxy(sceneName);
+    // Playback builds a movie on demand. Switching a scene needs only a frame.
   }
 
 
   useEffect(() => {
-    window.studioMenu.update({ studio: view === "studio", blocked: modalOpen || exporting || projectBusy, shortcuts });
-  }, [view, modalOpen, exporting, projectBusy, shortcuts]);
+    window.studioMenu.update({ studio: view === "studio", blocked: modalOpen || exporting || filmActivity || projectBusy, shortcuts });
+  }, [view, modalOpen, exporting, filmActivity, projectBusy, shortcuts]);
 
   useEffect(() => {
     const executeCommand = (command: string, editorFocused = false) => {
-      if (modalOpen || exporting || projectBusy) return;
+      if (modalOpen || exporting || filmActivity || projectBusy) return;
       if (["zoomIn", "zoomOut", "resetZoom"].includes(command)) {
         const next = command === "resetZoom" ? 1 : config.uiZoom + (command === "zoomIn" ? 0.1 : -0.1);
         void window.studio.setUiZoom(next).then(uiZoom => setConfig(current => ({ ...current, uiZoom })));
@@ -3848,10 +3955,12 @@ function App() {
       else if (command === "playPause") {
         void handlePlayPause();
       } else if (command === "startPreview") {
+        if (community) {void playCommunity();return;}
         setPreviewMode("interactive");
         if (sceneRunning) void window.studio.seekLiveScene(playhead, { sceneName: selectedScene, quality, startPaused: false, timelineDuration: timelineDurationRef.current });
         else void run(false);
       } else if (command === "stopPreview") {
+        if (community) {void stopCommunityPreview();return;}
         pendingProxyPlaybackRef.current=false;++proxyPlaybackRequestRef.current;proxyVideoRef.current?.pause();setVideoPlaying(false);setReplaySession(false);
         if (sceneRunning) void window.studio.stopScene();
       } else if (command === "export") setExportDialogOpen(true);
@@ -3873,7 +3982,7 @@ function App() {
       // particular, Windows+Space is reserved for the system input method.
       if (event.code === "Space" && (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey)) return;
       if (event.metaKey && !IS_MAC) return;
-      const target = event.target as HTMLElement | null;
+      const target = event.target instanceof Element ? event.target : null;
       const editorFocused = Boolean(target?.closest(".monaco-editor"));
       const editingField = Boolean(target?.closest("input, textarea, select, [contenteditable='true']"));
       const timelineFocused = Boolean(target?.closest(".timeline-panel"));
@@ -3924,13 +4033,13 @@ function App() {
     });
     window.addEventListener("keydown", onCommandShortcut, true);
     return () => { unsubscribe(); window.removeEventListener("keydown", onCommandShortcut, true); };
-  }, [shortcuts, shortcutsOpen, modalOpen, view, previewMode, sceneRunning, scenePaused, playhead, selectedScene, quality, videoPlaying, dirty, proxyUrl, proxyRendering, code, interactionMode, exporting, projectBusy, config.uiZoom]);
+  }, [shortcuts, shortcutsOpen, modalOpen, view, previewMode, sceneRunning, scenePaused, playhead, selectedScene, quality, videoPlaying, dirty, proxyUrl, proxyRendering, code, interactionMode, exporting, projectBusy, filmActivity, config.uiZoom]);
 
   useEffect(() => {
-    if (view !== "studio" || previewMode !== "timeline" || !code) return;
+    if (view !== "studio" || previewMode !== "timeline" || !code || community || storageWarning) return;
     const timer = window.setTimeout(() => window.studio.seekExactFrame(selectedScene, playhead, code), 80);
     return () => window.clearTimeout(timer);
-  }, [code, previewMode, selectedScene, view]);
+  }, [code, previewMode, selectedScene, view, community, storageWarning]);
 
   useEffect(() => {
     if (!videoPlaying || previewMode !== "timeline" || proxyUrl) return;
@@ -3949,6 +4058,10 @@ function App() {
 
   useEffect(()=>{void window.studio.setPreviewQuality(quality)},[quality]);
   async function changePreviewQuality(next: PreviewQuality) {
+    if (community) {
+      if(next!==quality){await stopCommunityPreview();setQuality(next);setProxyUrl(null);}
+      return;
+    }
     setReplaySession(false);
     proxyVideoRef.current?.pause();setVideoPlaying(false);
     if(qualityChangingRef.current || next===qualityRef.current)return;
@@ -3968,6 +4081,11 @@ function App() {
   }
 
   async function restart() {
+    if (community) {
+      if (proxyRendering) return;
+      proxyVideoRef.current?.pause();seekCommunity(0);playheadRef.current=0;
+      await playCommunity();return;
+    }
     setReplaySession(false);
     proxyVideoRef.current?.pause();setVideoPlaying(false);
     const saved = await save(false);
@@ -3986,14 +4104,16 @@ function App() {
     }
     const requestId = ++timelineEditRequestRef.current;
     pushAppSnapshot();
-    const normalized = preserveTiming ? nextCode : ensureDefaultExitBlock(ensureExplicitPlayDurations(nextCode));
+    const editingCE = isCommunityScene(nextCode);
+    const previewLive = !editingCE && !storageWarning;
+    const normalized = preserveTiming || editingCE ? nextCode : ensureDefaultExitBlock(ensureExplicitPlayDurations(nextCode));
     codeRef.current = normalized;
     const sceneName = selectedSceneRef.current;
     const target = Math.max(0, previewTime);
     setCode(normalized);
     setPlayhead(target);
-    setHybridSeeking(true);
-    window.studio.seekExactFrame(sceneName, target, normalized, "exact");
+    setHybridSeeking(previewLive);
+    if (previewLive) window.studio.seekExactFrame(sceneName, target, normalized, "exact");
     const saved = await window.studio.saveScene(normalized);
     if (requestId !== timelineEditRequestRef.current) return;
     if (!saved.ok) {
@@ -4006,6 +4126,8 @@ function App() {
     setCode(content);
     setSavedCode(content);
     if (saved.scenes?.length) setScenes(saved.scenes);
+    if (!previewLive) return setToast({tone:"info",message:editingCE && !storageWarning
+      ? ui("已保存修改。点击预览视频查看新画面。") : ui("修改已保存。")});
     const live = sceneRunningRef.current
       ? await window.studio.seekLiveScene(target, { sceneName, quality: qualityRef.current, startPaused: true, timelineDuration: timelineDurationRef.current })
       : await window.studio.runScene({ sceneName, quality: qualityRef.current, startTime: target, startPaused: true, timelineDuration: timelineDurationRef.current });
@@ -4014,18 +4136,39 @@ function App() {
     setToast({ tone: live.ok ? "info" : "error", message: live.ok ? message : live.message });
   }
 
+  // CE controls a complete self.play with run_time. A per-object time_span
+  // would be interpreted differently by the two renderers.
+  async function editCommunityTiming(clip: TimelineClip, mode: "move" | "resize" | "trim-start", seconds: number) {
+    const source = codeRef.current, scene = selectedSceneRef.current, project = projectNameRef.current;
+    const id = ++timelineEditRequestRef.current;
+    try {
+      const plan = await window.studio.workbenchPlan({action:"community-timing", source, scene, mode, seconds,
+        line:clip.callLine || clip.sourceLine, clipIndex:clip.callIndex});
+      if (project !== projectNameRef.current || scene !== selectedSceneRef.current || id !== timelineEditRequestRef.current) return;
+      if (!plan.ok || !plan.source) throw Error(plan.message || ui("请在代码中修改这段动画的时长。"));
+      if (source !== codeRef.current) throw Error(ui("代码已变化，请重新调整。"));
+      if (plan.source === source) return;
+      await commitTimelineEdit(plan.source, clip.start + seconds, "", true);
+    } catch (error) {
+      setToast({tone:"error",message:ui(error instanceof Error ? error.message : String(error))});
+    }
+  }
+
   function moveTimelineClip(clip: TimelineClip, delta: number) {
+    if (community) return void editCommunityTiming(clip, "move", Math.max(-clip.delay, delta));
     const boundedDelta = clampTimelineClipMove(sceneModel.clips, clip, delta);
     const next = moveTimelineClipAbsolute(code, clip, boundedDelta);
     void commitTimelineEdit(next, clip.start + boundedDelta, "片段位置、代码和实时画面已同步");
   }
 
   function resizeTimelineClip(clip: TimelineClip, duration: number) {
+    if (community) return void editCommunityTiming(clip, "resize", duration);
     const next = setTimelineClipDuration(code, clip, duration);
     void commitTimelineEdit(next, clip.start + duration, "片段时长、代码和实时画面已同步");
   }
 
   function previewTimelineClip(clip: TimelineClip, mode: "move" | "resize", delta: number) {
+    if (community || storageWarning) return;
     const boundedDelta = mode === "move" ? clampTimelineClipMove(sceneModel.clips, clip, delta) : delta;
     const previewCode = mode === "move"
       ? moveTimelineClipAbsolute(code, clip, boundedDelta)
@@ -4035,11 +4178,13 @@ function App() {
   }
 
   function trimTimelineClip(clip: TimelineClip, delta: number) {
+    if (community) return void editCommunityTiming(clip, "trim-start", delta);
     const next = trimTimelineClipStart(code, clip, delta);
     void commitTimelineEdit(next, clip.start + delta, "动画起点、速度和实时画面已同步");
   }
 
   function previewTimelineTrim(clip: TimelineClip, delta: number) {
+    if (community || storageWarning) return;
     const next = trimTimelineClipStart(code, clip, delta);
     window.studio.seekExactFrame(selectedScene, Math.max(0, clip.start + delta), next, "draft");
   }
@@ -4048,14 +4193,14 @@ function App() {
     if (!timelineMenu?.clip) return;
     const next = replaceTimelineClipAnimation(code, timelineMenu.clip, preset.name);
     setTimelineMenu(null);
-    void commitTimelineEdit(next, playhead, `动画已改为 ${preset.zh}，实时画面已同步`);
+    void commitTimelineEdit(next, playhead, `动画已改为 ${ui(preset.zh)}，实时画面已同步`);
   }
 
   function chooseRate(rate: RatePreset) {
     if (!timelineMenu?.clip) return;
     const next = setTimelineClipRate(code, timelineMenu.clip, rate.name);
     setTimelineMenu(null);
-    void commitTimelineEdit(next, playhead, `缓动已改为 ${rate.zh}，实时画面已同步`);
+    void commitTimelineEdit(next, playhead, `缓动已改为 ${ui(rate.zh)}，实时画面已同步`);
   }
 
   function chooseCustomRate(expression: string) {
@@ -4078,6 +4223,7 @@ function App() {
   }
 
   async function applyCanvasObjectOperation(request: GeometryEditRequest) {
+    if (!requireManimGL()) return;
     const target = String(request.name || "");
     if (!target) return;
     const keys = objectKeyframesRef.current[target] || [];
@@ -4157,7 +4303,7 @@ function App() {
     }
     const next = addExitAnimation(code, timelineMenu.object, timelineMenu.time);
     setTimelineMenu(null);
-    void commitTimelineEdit(next, timelineMenu.time, `已在 ${timelineMenu.time.toFixed(2)} 秒添加 1 秒淡出`);
+    void commitTimelineEdit(next, timelineMenu.time, uiMessage("已在 {time} 秒添加 1 秒淡出",{time:timelineMenu.time.toFixed(2)}));
   }
 
   async function openAnimationCatalog() {
@@ -4196,6 +4342,8 @@ function App() {
   const playbackCompletedRef = useRef(false);
   playbackHandlerRef.current=handlePlayPause;
   async function handlePlayPause() {
+    if (filmActivity) return;
+    if (isCommunityScene(codeRef.current)) {await playCommunity();return;}
     studioScrub.cancel();
     if(localSessionRef.current){await window.studio.stopScene();localSessionRef.current=false;sceneRunningRef.current=false;const saved=await window.studio.saveScene(codeRef.current);if(!saved.ok)return setToast({tone:"error",message:saved.message});setSavedCode(saved.content||codeRef.current);}
     // One physical click/Space press represents one intent. Queuing another
@@ -4346,6 +4494,7 @@ function App() {
 
 
   async function commitSceneObject(request: AnnotationRequest, kind: SceneAddKind, content = "") {
+    if (!requireManimGL()) return;
     pushAppSnapshot();
     const requestedTime = playheadRef.current;
     const plane = workPlaneRef.current;
@@ -4544,7 +4693,7 @@ function App() {
       const result = await window.studio.restoreProject(item.id);
       if (!result.ok) return setToast({ tone: "error", message: result.message });
       await refreshProjects(result.data);
-      setToast({ tone: "success", message: `已恢复“${result.name || item.name}”` });
+      setToast({ tone: "success", message: uiMessage("已恢复“{name}”",{name:result.name || item.name}) });
     } catch (error) {
       setToast({ tone: "error", message: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -4566,13 +4715,13 @@ function App() {
     <div className={`app-shell ${previewFocus ? "preview-focus-mode" : ""}`}>
       <StudioTooltips />
       <UpdateNotice isBlocked={() => codeRef.current !== savedCode || Boolean(proposal) || modalOpen || projectBusy || aiBusy || reviewBusy || exporting || sceneRunning || proxyRendering || timelineDragActiveRef.current} />
-      <header className="titlebar"><div className="brand"><img className="brand-mark" src="./manim-v2.png" alt="" /><span>Manim Studio</span>{IS_MAC && <span className="light-indicator" title={lightRendering?"本次启动有效，退出应用后恢复普通模式。磁盘低于 4 GiB 时停止。":undefined}>{lightRendering?"轻量渲染":""}</span>}{!IS_MAC && <span className="version">1.0.20</span>}</div><div className="titlebar-actions">
-          {view === "studio" && <button className="icon-button" title="返回项目" disabled={exporting || aiBusy || reviewBusy || projectBusy} onClick={returnToProjects}><ArrowLeft size={17} /></button>}
-          {view === "studio" && <button className="icon-button" title="导入 GeoGebra 文件（.ggb）" disabled={projectBusy} onClick={importGgb}><FileUp size={17} /></button>}
-          {view === "studio" && <button className="icon-button" title="导入 Blender 动画" aria-label="导入 Blender 动画" disabled={projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={() => setBlenderImportOpen(true)}><FileVideo size={17} /></button>}
-          {view === "studio" && <button className="icon-button" title="打开项目文件夹" onClick={() => window.studio.openProject()}><FolderOpen size={17} /></button>}
-          <button className="icon-button" title="快捷键设置" onClick={() => setShortcutsOpen(true)}><Keyboard size={17} /></button>
-          <button className="icon-button" title="设置" onClick={() => setSettingsOpen(true)}><Settings size={17} /></button>
+      <header className="titlebar"><div className="brand"><img className="brand-mark" src="./manim-v2.png" alt="" /><span>Manim Studio</span>{IS_MAC && <span className="light-indicator" title={lightRendering?"当前空间不足 16 GiB，本次使用轻量渲染。低于 4 GiB 时暂停渲染。":undefined}>{lightRendering?ui("轻量渲染"):""}</span>}{!IS_MAC && <span className="version">1.0.20</span>}</div><div className="titlebar-actions">
+          {view === "studio" && <button className="icon-button" title={ui("返回项目")} disabled={exporting || filmActivity || aiBusy || reviewBusy || projectBusy} onClick={returnToProjects}><ArrowLeft size={17} /></button>}
+          {view === "studio" && <button className="icon-button" title={ui(community ? "此工具只适用于 ManimGL 工程。" : "导入 GeoGebra 文件（.ggb）")} aria-label={ui("导入 GeoGebra 文件（.ggb）")} disabled={community || projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={importGgb}><FileUp size={17} /></button>}
+          {view === "studio" && <button className="icon-button" title={ui(community ? "此工具只适用于 ManimGL 工程。" : "导入 Blender 动画")} aria-label={ui("导入 Blender 动画")} disabled={community || projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={() => setBlenderImportOpen(true)}><FileVideo size={17} /></button>}
+          {view === "studio" && <button className="icon-button" title={ui("打开项目文件夹")} onClick={() => window.studio.openProject()}><FolderOpen size={17} /></button>}
+          <button className="icon-button" title={ui("快捷键设置")} onClick={() => setShortcutsOpen(true)}><Keyboard size={17} /></button>
+          <button className="icon-button" title={ui("设置")} onClick={() => setSettingsOpen(true)}><Settings size={17} /></button>
         </div></header>
 
       {view === "projects" ? (
@@ -4580,12 +4729,12 @@ function App() {
           <section className="project-hero">
             <div>
               
-              <h1 title={projectFolder || undefined}>{projectFolder || "我的项目"}</h1>
+              <h1 title={projectFolder || undefined}>{projectFolder || ui("我的项目")}</h1>
               
             </div>
             <div className="project-hero-actions">
-              <button className="cancel-button" disabled={projectBusy} onClick={() => setProjectDialog({ mode: "folder" })}><FolderPlus size={18} />新建文件夹</button>
-              <button className="primary-action" disabled={projectBusy} onClick={() => setProjectDialog({ mode: "create" })}><Plus size={18} />新建项目</button>
+              <button className="cancel-button" disabled={projectBusy} onClick={() => setProjectDialog({ mode: "folder" })}><FolderPlus size={18} />{ui("新建文件夹")}</button>
+              <button className="primary-action" disabled={projectBusy} onClick={() => setProjectDialog({ mode: "create" })}><Plus size={18} />{ui("新建项目")}</button>
             </div>
           </section>
           <section className="project-browser panel">
@@ -4594,50 +4743,50 @@ function App() {
               mac={IS_MAC} blocked={projectBusy || modalOpen} onSearch={setProjectSearch} onSort={setProjectSort}
               error={projectListError} onRetry={() => void refreshProjects()}
               onTab={tab => { setProjectTab(tab); setProjectFolder(null); }} />
-            {projectFolder && <div className="project-folder-breadcrumb"><button onClick={() => changeFolder(null)}><ArrowLeft size={15}/>{projectTab === "archived" ? "已归档" : "全部项目"}</button><FolderOpen size={15}/><strong title={projectFolder}>{projectFolder}</strong></div>}
+            {projectFolder && <div className="project-folder-breadcrumb"><button onClick={() => changeFolder(null)}><ArrowLeft size={15}/>{projectTab === "archived" ? ui("已归档") : ui("全部项目")}</button><FolderOpen size={15}/><strong title={projectFolder}>{projectFolder}</strong></div>}
             {projectTab === "trash" ? (
               <div className="trash-list">
-                {!trash.length && <EmptyProjects text={emptyText} searching={searching && projectListReady} />}
+                {!trash.length && <EmptyProjects text={ui(emptyText)} searching={searching && projectListReady} />}
                 {trash.map(item => (
                   <div className="trash-row" key={item.id}>
-                    <div><Trash2 size={16} /><span title={item.name}>{item.name}</span>{item.kind === "folder" && <small>文件夹 · {item.count ?? 0} 项</small>}</div>
-                    <button disabled={projectBusy} aria-label={"恢复 " + item.name} onClick={() => void restoreFromTrash(item)}>恢复</button>
+                    <div><Trash2 size={16} /><span title={item.name}>{item.name}</span>{item.kind === "folder" && <small>{ui("文件夹 ·") + " "}{item.count ?? 0} {" " + ui("项")}</small>}</div>
+                    <button disabled={projectBusy} aria-label={ui("恢复") + " " + item.name} onClick={() => void restoreFromTrash(item)}>{ui("恢复")}</button>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="project-grid" onKeyDown={navigateProjectGrid}>
-                {!cards.length && <EmptyProjects text={emptyText} searching={searching && projectListReady} />}
+                {!cards.length && <EmptyProjects text={ui(emptyText)} searching={searching && projectListReady} />}
                 {cards.map((card, order) => {
                   if (card.kind === "folder") {
                     const { scenes, flags, label: folder } = card;
                     const cover = scenes.find(p=>p.thumbnail)?.thumbnail;
                     const open = () => { if (!projectBusy) changeFolder(folder); };
-                    return <article style={{order}} className={"project-card project-folder-card"+(flags.pinned?" is-pinned":"")} key={card.key} role="button" aria-label={`打开文件夹 ${folder}`} tabIndex={0} onClick={open}>
-                      <ProjectThumbnail thumbnail={cover} kind={flags.pinned?"置顶 · 文件夹":"文件夹 · MANIMGL"} />
-                      <div className="project-card-body"><div><strong title={folder}>{folder}</strong><span>{scenes.length} 个场景</span></div>
+                    return <article style={{order}} className={"project-card project-folder-card"+(flags.pinned?" is-pinned":"")} key={card.key} role="button" aria-label={`${ui("打开文件夹") + " "}${folder}`} tabIndex={0} onClick={open}>
+                      <ProjectThumbnail thumbnail={cover} kind={flags.pinned?ui("置顶 · 文件夹"):ui("文件夹 · MANIMGL")} />
+                      <div className="project-card-body"><div><strong title={folder}>{folder}</strong><span>{scenes.length} {scenes.length===1 && document.documentElement.lang==="en"?"scene":ui("个场景")}</span></div>
                         <div className="project-actions">
-                          <button title={flags.pinned?"取消置顶":"置顶"} aria-pressed={!!flags.pinned} disabled={projectBusy} onClick={e=>{e.stopPropagation();void updateFolder(folder,{pinned:!flags.pinned});}}><Pin size={14}/></button>
-                          <button title="重命名" disabled={projectBusy} onClick={e=>{e.stopPropagation();setProjectDialog({mode:"renameFolder",folder});}}><MoreHorizontal size={15}/></button>
-                          <button title={flags.archived?"取消归档":"归档"} disabled={projectBusy} onClick={e=>{e.stopPropagation();void updateFolder(folder,{archived:!flags.archived});}}><Archive size={14}/></button>
-                          <button className="danger" title="删除整个文件夹" disabled={projectBusy} onClick={e=>{e.stopPropagation();setPendingTrash({name:folder,kind:'folder',count:projectList.projects.filter(p=>p.folder===folder).length});}}><Trash2 size={14}/></button>
+                          <button title={flags.pinned?ui("取消置顶"):ui("置顶")} aria-pressed={!!flags.pinned} disabled={projectBusy} onClick={e=>{e.stopPropagation();void updateFolder(folder,{pinned:!flags.pinned});}}><Pin size={14}/></button>
+                          <button title={ui("重命名")} disabled={projectBusy} onClick={e=>{e.stopPropagation();setProjectDialog({mode:"renameFolder",folder});}}><MoreHorizontal size={15}/></button>
+                          <button title={flags.archived?ui("取消归档"):ui("归档")} disabled={projectBusy} onClick={e=>{e.stopPropagation();void updateFolder(folder,{archived:!flags.archived});}}><Archive size={14}/></button>
+                          <button className="danger" title={ui("删除整个文件夹")} disabled={projectBusy} onClick={e=>{e.stopPropagation();setPendingTrash({name:folder,kind:'folder',count:projectList.projects.filter(p=>p.folder===folder).length});}}><Trash2 size={14}/></button>
                         </div>
                       </div>
                     </article>;
                   }
                   const { project } = card;
                   const location = project.folder && !projectFolder ? project.folder + " · " : "";
-                  return <article style={{order}} className={"project-card" + (project.pinned ? " is-pinned" : "")} key={card.key} role="button" tabIndex={0} aria-label={`打开项目 ${projectLabel(project)}`} onClick={() => !projectBusy && openProject(project.name)}>
-                    <ProjectThumbnail thumbnail={project.thumbnail} kind={project.pinned ? "置顶 · MANIMGL" : "MANIMGL"} error={project.thumbnailError} />
+                  return <article style={{order}} className={"project-card" + (project.pinned ? " is-pinned" : "")} key={card.key} role="button" tabIndex={0} aria-label={`${ui("打开项目") + " "}${projectLabel(project)}`} onClick={() => !projectBusy && openProject(project.name)}>
+                    <ProjectThumbnail thumbnail={project.thumbnail} kind={project.pinned ? ui("置顶 · MANIMGL") : "MANIMGL"} error={project.thumbnailError} />
                     <div className="project-card-body">
-                      <div><strong title={projectLabel(project)}>{projectLabel(project)}</strong><span title={project.folder || undefined}>{location}{formatDate(project.updatedAt)} 更新</span></div>
+                      <div><strong title={projectLabel(project)}>{projectLabel(project)}</strong><span title={project.folder || undefined}>{location}{formatDate(project.updatedAt)} {" " + ui("更新")}</span></div>
                       <div className="project-actions">
-                        <button title={project.pinned ? "取消置顶" : "置顶"} aria-pressed={Boolean(project.pinned)} disabled={projectBusy} onClick={async (event) => { event.stopPropagation(); const result = await window.studio.pinProject(project.name, !project.pinned); if (result.ok) { await refreshProjects(result.data); setToast({ tone: "success", message: project.pinned ? "已取消置顶" : "项目已置顶" }); } else setToast({ tone: "error", message: result.message }); }}><Pin size={14} /></button>
-                        <select aria-label={"移动到文件夹：" + project.name} title="移动到文件夹" value={project.folder || ""} onClick={e=>e.stopPropagation()} onChange={e=>void assignFolder(project.name,e.target.value)}><option value="">未分组</option>{folderNames.map(folder=><option key={folder} value={folder}>{folder}</option>)}</select>
-                        <button title="复制" onClick={async (event) => { event.stopPropagation(); const result = await window.studio.duplicateProject(project.name); if (result.ok) { await refreshProjects(result.data); setToast({ tone: "success", message: `已复制为“${result.name}”` }); } else setToast({ tone: "error", message: result.message }); }}><Copy size={14} /></button>
-                        <button title="重命名" onClick={(event) => { event.stopPropagation(); setProjectDialog({ mode: "rename", project }); }}><MoreHorizontal size={15} /></button>
-                        <button title={project.archived ? "取消归档" : "归档"} onClick={async (event) => { event.stopPropagation(); const result = await window.studio.archiveProject(project.name, !project.archived); if (result.ok) { await refreshProjects(result.data); setToast({ tone: "success", message: project.archived ? "已取消归档" : "项目已归档" }); } else setToast({ tone: "error", message: result.message }); }}><Archive size={14} /></button>
-                        <button className="danger" title="移入回收站" onClick={(event) => { event.stopPropagation(); setPendingTrash(project); }}><Trash2 size={14} /></button>
+                        <button title={project.pinned ? ui("取消置顶") : ui("置顶")} aria-pressed={Boolean(project.pinned)} disabled={projectBusy} onClick={async (event) => { event.stopPropagation(); const result = await window.studio.pinProject(project.name, !project.pinned); if (result.ok) { await refreshProjects(result.data); setToast({ tone: "success", message: project.pinned ? "已取消置顶" : "项目已置顶" }); } else setToast({ tone: "error", message: result.message }); }}><Pin size={14} /></button>
+                        <select aria-label={ui("移动到文件夹：") + project.name} title={ui("移动到文件夹")} value={project.folder || ""} onClick={e=>e.stopPropagation()} onChange={e=>void assignFolder(project.name,e.target.value)}><option value="">{ui("未分组")}</option>{folderNames.map(folder=><option key={folder} value={folder}>{folder}</option>)}</select>
+                        <button title={ui("复制")} onClick={async (event) => { event.stopPropagation(); const result = await window.studio.duplicateProject(project.name); if (result.ok) { await refreshProjects(result.data); setToast({ tone: "success", message: uiMessage("已复制为“{name}”",{name:result.name}) }); } else setToast({ tone: "error", message: result.message }); }}><Copy size={14} /></button>
+                        <button title={ui("重命名")} onClick={(event) => { event.stopPropagation(); setProjectDialog({ mode: "rename", project }); }}><MoreHorizontal size={15} /></button>
+                        <button title={project.archived ? ui("取消归档") : ui("归档")} onClick={async (event) => { event.stopPropagation(); const result = await window.studio.archiveProject(project.name, !project.archived); if (result.ok) { await refreshProjects(result.data); setToast({ tone: "success", message: project.archived ? "已取消归档" : "项目已归档" }); } else setToast({ tone: "error", message: result.message }); }}><Archive size={14} /></button>
+                        <button className="danger" title={ui("移入回收站")} onClick={(event) => { event.stopPropagation(); setPendingTrash(project); }}><Trash2 size={14} /></button>
                       </div>
                     </div>
                   </article>;
@@ -4650,7 +4799,7 @@ function App() {
         <>
           <DockWorkspace ref={dockRef} onBusy={setLayoutDragging} onPreviewVisible={setDockPreviewVisible} focus={previewFocus} panels={{
 explorer:<aside className="workspace-sidebar panel scene-explorer">
-                <div className="panel-heading"><div><Files size={15} /><span>资源管理器</span></div></div>
+                <div className="panel-heading"><div><Files size={15} /><span>{ui("资源管理器")}</span></div></div>
                 <div className="explorer-section scene-files">
                   <div className="explorer-caption"><ChevronDown size={14} /><strong>{currentFolder || config.projectName}</strong></div>
                   {folderScenes.length ? folderScenes.map(p=><button key={p.name} title={p.name + "/scene.py"} disabled={projectBusy || exporting || aiBusy || reviewBusy} className={"file-row " + (p.name===config.projectName ? "active" : "")} onClick={()=>{if(p.name!==config.projectName) void openProject(p.name);}}><Code2 size={15}/><span>{projectLabel(p)}</span>{p.name===config.projectName && dirty && <i>●</i>}</button>) : <button className="file-row active"><Code2 size={15}/><span>scene.py</span>{dirty && <i>●</i>}</button>}
@@ -4658,98 +4807,114 @@ explorer:<aside className="workspace-sidebar panel scene-explorer">
                 <div className="explorer-divider" role="separator" aria-label="调整章节列表与参数区高度" aria-orientation="horizontal" tabIndex={0} onKeyDown={e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const list=e.currentTarget.previousElementSibling as HTMLElement;list.style.height=Math.max(70,list.offsetHeight+(e.key==='ArrowDown'?20:-20))+'px';}} onPointerDown={e=>{e.preventDefault();const list=e.currentTarget.previousElementSibling as HTMLElement;const parent=e.currentTarget.parentElement!;const start=e.clientY,base=list.offsetHeight;const scale=list.getBoundingClientRect().height/Math.max(1,base);e.currentTarget.setPointerCapture(e.pointerId);const move=(event:PointerEvent)=>{list.style.height=Math.max(70,Math.min(parent.clientHeight-150,base+(event.clientY-start)/scale))+'px';};const end=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);}} />
                 <div className="explorer-details">
                 <div className="explorer-section outline-section">
-                  <div className="explorer-caption"><ChevronDown size={14} /><strong>场景大纲</strong></div>
+                  <div className="explorer-caption"><ChevronDown size={14} /><strong>{ui("场景大纲")}</strong></div>
                   {scenes.map((scene) => {
                     const insight = sceneInsights.find((item) => item.name === scene);
                     return <button ref={selectedScene === scene ? selectedSceneButtonRef : undefined} className={`symbol-row ${selectedScene === scene ? "selected" : ""} ${insight ? "described" : ""}`} key={scene} title={insight?.summary || scene} onClick={() => void changeSelectedScene(scene)}><Box size={14} /><div><span>{insight?.title || scene}</span>{insight && <small>{scene}</small>}</div>{insight && <em>{insight.categoryLabel}</em>}</button>;
                   })}
                 </div>
                 <div className="explorer-section object-section">
-                  <div className="explorer-caption"><ChevronDown size={14} /><strong>数学对象</strong><span className="object-count">{sceneModel.objects.length}</span></div>
-                  <input className="object-search" aria-label="搜索对象" placeholder="搜索名称、变量或类型" value={objectQuery} onChange={e=>setObjectQuery(e.target.value)} />
-                  {objectRename && <input className="object-search" aria-label="重命名对象" autoFocus value={objectRename.value} onChange={e=>setObjectRename({...objectRename,value:e.target.value})} onKeyDown={e=>{if(e.key==='Escape')setObjectRename(null);if(e.key==='Enter'){const obj=sceneModel.objects.find(o=>o.name===objectRename.name);if(obj)void renameObjectLabel(obj,objectRename.value);}}} />}
-                  {sceneModel.objects.length === 0 && <div className="object-empty">当前代码没有可安全识别的对象</div>}
-                  {objectQuery && !sceneModel.objects.some(o=>[objectTitle(o),o.description,o.name,o.type,sceneTypeLabel(o.type)].join(" ").toLowerCase().includes(objectQuery.trim().toLowerCase())) && <div className="object-empty">没有匹配的对象</div>}
+                  <div className="explorer-caption"><ChevronDown size={14} /><strong>{ui("数学对象")}</strong><span className="object-count">{sceneModel.objects.length}</span></div>
+                  <input className="object-search" aria-label={ui("搜索对象")} placeholder={ui("搜索名称、变量或类型")} value={objectQuery} onChange={e=>setObjectQuery(e.target.value)} />
+                  {objectRename && <input className="object-search" aria-label={ui("重命名对象")} autoFocus value={objectRename.value} onChange={e=>setObjectRename({...objectRename,value:e.target.value})} onKeyDown={e=>{if(e.key==='Escape')setObjectRename(null);if(e.key==='Enter'){const obj=sceneModel.objects.find(o=>o.name===objectRename.name);if(obj)void renameObjectLabel(obj,objectRename.value);}}} />}
+                  {sceneModel.objects.length === 0 && <div className="object-empty">{ui("当前代码没有可安全识别的对象")}</div>}
+                  {objectQuery && !sceneModel.objects.some(o=>[objectTitle(o),o.description,o.name,o.type,sceneTypeLabel(o.type)].join(" ").toLowerCase().includes(objectQuery.trim().toLowerCase())) && <div className="object-empty">{ui("没有匹配的对象")}</div>}
                   {sceneModel.objects.filter(object=>[objectTitle(object),object.description,object.name,object.type,sceneTypeLabel(object.type)].join(" ").toLowerCase().includes(objectQuery.trim().toLowerCase())).map((object) => <button className={`symbol-row ${selectedObjectName === object.name ? "selected" : ""}`} key={`${object.name}-${object.line}`} data-object-name={object.name} onClick={() => selectAndRevealObject(object)} onKeyDown={e=>{if(e.key==="F2"){e.preventDefault();setObjectRename({name:object.name,value:objectTitle(object)});}}} onContextMenu={(event) => { event.preventDefault(); setConfigDoc({ name: object.type, category: "object" }); }} title={`${object.description || objectTitle(object)}\n${object.name} · 第 ${object.line} 行 · F2 改名`}><Box size={13} /><span className="object-label"><strong>{objectTitle(object)}</strong>{selectedObjectName===object.name && object.description && <small>{object.description}</small>}</span></button>)}
                 </div>
-                <LiveParameters offline={!!storageWarning && !sceneRunning} source={code} scene={selectedScene} owner={selectedObject?.name||null} objects={sceneModel.objects.map(o=>({name:o.name,label:objectTitle(o)}))} start={startParameterEditing} commit={commitParameter} error={message=>setToast({tone:"error",message})}/>
+                <LiveParameters offline={community || (!!storageWarning && !sceneRunning)} source={code} scene={selectedScene} owner={selectedObject?.name||null} objects={sceneModel.objects.map(o=>({name:o.name,label:objectTitle(o)}))} start={startParameterEditing} commit={commitParameter} error={message=>setToast({tone:"error",message})}/>
                 {selectedObject && <div className="object-inspector">
                   <div className="inspector-title"><SlidersHorizontal size={14} /><strong>{objectTitle(selectedObject)}</strong><span>{sceneTypeLabel(selectedObject.type)}</span></div>
-                  <label className="object-name-field"><span>名称</span><input aria-label="对象名称" key={selectedObject.name+objectTitle(selectedObject)} defaultValue={objectTitle(selectedObject)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.currentTarget.value=objectTitle(selectedObject);e.currentTarget.blur();}}} onBlur={e=>{if(e.target.value!==objectTitle(selectedObject))void renameObjectLabel(selectedObject,e.target.value);}} /></label>
-                  <small className="object-code-name">{selectedObject.name} · 第 {selectedObject.line} 行</small>
+                  <label className="object-name-field"><span>{ui("名称")}</span><input aria-label={ui("对象名称")} key={selectedObject.name+objectTitle(selectedObject)} defaultValue={objectTitle(selectedObject)} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();if(e.key==='Escape'){e.currentTarget.value=objectTitle(selectedObject);e.currentTarget.blur();}}} onBlur={e=>{if(e.target.value!==objectTitle(selectedObject))void renameObjectLabel(selectedObject,e.target.value);}} /></label>
+                  <small className="object-code-name">{selectedObject.name} · 第 {selectedObject.line} {" " + ui("行")}</small>
                   {selectedCubeSize ? <CubeDimensions key={selectedObject.name + selectedCubeSize.values.join(",")} values={selectedCubeSize.values} onApply={async values => {
                     const current = readCubeSize(sceneScopedSource(codeRef.current, selectedSceneRef.current), selectedObject.name);
                     if (current) await commitTimelineEdit(writeCubeSize(codeRef.current, selectedObject.name, current, values), playheadRef.current, "长方体尺寸已保存，关键帧保留", true);
-                  }} /> : selectedObject.codeControlled ? <div className="code-controlled">复杂对象由代码控制，Studio 不会强行改写。</div> : <PositionGuard source={code} scene={selectedScene} target={selectedObject.name} x={selectedObject.x} y={selectedObject.y}>
-                    <p className="parameter-note">位置偏移：X 向右，Y 向上；相对代码中的原始位置。</p>
-                    <div className="position-pad" tabIndex={0} aria-label="位置偏移：横向 X，纵向 Y" onKeyDown={event=>{if(event.key==='Escape')void finishPositionEdit(true);}} onPointerDown={event=>{event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);beginPositionEdit();}} onPointerMove={event=>{if(!event.currentTarget.hasPointerCapture(event.pointerId))return;const rect=event.currentTarget.getBoundingClientRect();moveSelectedObject(Math.max(-7,Math.min(7,((event.clientX-rect.left)/rect.width-.5)*14)),Math.max(-4,Math.min(4,(.5-(event.clientY-rect.top)/rect.height)*8)));}} onPointerUp={()=>void finishPositionEdit()} onPointerCancel={()=>void finishPositionEdit(true)}>
+                  }} /> : community || selectedObject.codeControlled ? <div className="code-controlled">{ui("复杂对象由代码控制，Studio 不会强行改写。")}</div> : <PositionGuard source={code} scene={selectedScene} target={selectedObject.name} x={selectedObject.x} y={selectedObject.y}>
+                    <p className="parameter-note">{ui("位置偏移：X 向右，Y 向上；相对代码中的原始位置。")}</p>
+                    <div className="position-pad" tabIndex={0} aria-label={ui("位置偏移：横向 X，纵向 Y")} onKeyDown={event=>{if(event.key==='Escape')void finishPositionEdit(true);}} onPointerDown={event=>{event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);beginPositionEdit();}} onPointerMove={event=>{if(!event.currentTarget.hasPointerCapture(event.pointerId))return;const rect=event.currentTarget.getBoundingClientRect();moveSelectedObject(Math.max(-7,Math.min(7,((event.clientX-rect.left)/rect.width-.5)*14)),Math.max(-4,Math.min(4,(.5-(event.clientY-rect.top)/rect.height)*8)));}} onPointerUp={()=>void finishPositionEdit()} onPointerCancel={()=>void finishPositionEdit(true)}>
                       <span className="pad-x"/><span className="pad-y"/><i style={{left:`${((positionDraft?.target===selectedObject.name?positionDraft.x:selectedObject.x)/14+.5)*100}%`,top:`${(.5-(positionDraft?.target===selectedObject.name?positionDraft.y:selectedObject.y)/8)*100}%`}}/>
                     </div>
-                    <div className="coordinate-fields">{(['x','y'] as const).map(axis=><label key={axis}>{axis==='x'?'水平偏移 X':'垂直偏移 Y'}<input type="number" step="0.1" value={positionDraft?.target===selectedObject.name?positionDraft[axis]:selectedObject[axis]} onFocus={beginPositionEdit} onChange={event=>{const value=event.target.valueAsNumber;if(Number.isFinite(value))moveSelectedObject(axis==='x'?value:(positionDraft?.x??selectedObject.x),axis==='y'?value:(positionDraft?.y??selectedObject.y));}} onBlur={()=>void finishPositionEdit()} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){event.preventDefault();void finishPositionEdit(true);}}}/></label>)}</div>
+                    <div className="coordinate-fields">{(['x','y'] as const).map(axis=><label key={axis}>{axis==='x'?ui("水平偏移 X"):ui("垂直偏移 Y")}<input type="number" step="0.1" value={positionDraft?.target===selectedObject.name?positionDraft[axis]:selectedObject[axis]} onFocus={beginPositionEdit} onChange={event=>{const value=event.target.valueAsNumber;if(Number.isFinite(value))moveSelectedObject(axis==='x'?value:(positionDraft?.x??selectedObject.x),axis==='y'?value:(positionDraft?.y??selectedObject.y));}} onBlur={()=>void finishPositionEdit()} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();if(event.key==='Escape'){event.preventDefault();void finishPositionEdit(true);}}}/></label>)}</div>
                     <span className="inspector-hint"></span>
                   </PositionGuard>}
                 </div>}
                 </div>
     </aside>,
 ai:<aside className={`workspace-sidebar panel ai-panel ${aiBusy?'ai-active':''}`}>
-                <div className="panel-heading"><div><WandSparkles size={16} /><span>动画助手</span></div></div>
-                {aiQuestion && <div className="ai-question"><p>{aiQuestion}</p><button onClick={()=>{setAiQuestion(null);setAiConversation([]);}}>取消本次需求</button></div>}
+                <div className="panel-heading"><div><WandSparkles size={16} /><span>{ui("动画助手")}</span></div></div>
+                {aiQuestion && <div className="ai-question"><p>{aiQuestion}</p><button onClick={()=>{setAiQuestion(null);setAiConversation([]);}}>{ui("取消本次需求")}</button></div>}
                 {window.studioStore && <div className="store-guide">
-                  <strong>{storeService(config.baseUrl).name} · {config.apiKeyConfigured?"本次已配置":"待配置"}</strong>
-                  <p>发送前确认接收方和场景源码，生成后可先审阅再应用。</p>
-                  <button className="cancel-button" onClick={openAssistantSettings}>{config.apiKeyConfigured?"管理 API":"配置 API"}</button>
+                  <strong>{storeService(config.baseUrl).name} · {config.apiKeyConfigured?ui("本次已配置"):ui("待配置")}</strong>
+                  <p>{ui("发送前确认接收方和场景源码，生成后可先审阅再应用。")}</p>
+                  <button className="cancel-button" onClick={openAssistantSettings}>{config.apiKeyConfigured?ui("管理 API"):ui("配置 API")}</button>
                 </div>}
                 <div className="ai-spacer" />
                 <div className="prompt-box">
                   <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => {
                     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); askAI(); }
-                  }} placeholder={aiQuestion ? "回答后继续…" : "描述要制作的动画…"} />
+                  }} placeholder={aiQuestion ? ui("回答后继续…") : ui("描述要制作的动画…")} />
                   {aiBusy && <div className="ai-task-pulse compact" aria-hidden="true"/>}
                   <div className="prompt-footer">
-                    <span title={aiBusy ? aiProgress?.message || "正在生成可审阅提案" : "Enter 发送 · Shift+Enter 换行"}>{aiBusy ? `${aiProgress?.message || "正在生成可审阅提案"} · ${Math.floor(aiElapsed / 60000) > 0 ? `${Math.floor(aiElapsed / 60000)}分` : ""}${String(Math.floor((aiElapsed % 60000) / 1000)).padStart(2, "0")}秒` : "Enter 发送"}</span>
+                    <span title={aiBusy ? aiProgress?.message || ui("正在生成可审阅提案") : ui("Enter 发送 · Shift+Enter 换行")}>{aiBusy ? `${aiProgress?.message || "正在生成可审阅提案"} · ${Math.floor(aiElapsed / 60000) > 0 ? `${Math.floor(aiElapsed / 60000)}分` : ""}${String(Math.floor((aiElapsed % 60000) / 1000)).padStart(2, "0")}${ui("秒")}` : ui("Enter 发送")}</span>
                     {aiBusy
-                      ? <button className="ai-cancel-button" title="取消这次生成" onClick={cancelAI}><X size={15} /></button>
-                      : <button title="发送 · Enter（Shift+Enter 换行）" aria-label="发送需求" disabled={!prompt.trim() || Boolean(proposal)} onClick={askAI}><Send size={15} /></button>}
+                      ? <button className="ai-cancel-button" title={ui("取消这次生成")} onClick={cancelAI}><X size={15} /></button>
+                      : <button title={ui("发送 · Enter（Shift+Enter 换行）")} aria-label={ui("发送需求")} disabled={!prompt.trim() || Boolean(proposal)} onClick={askAI}><Send size={15} /></button>}
                   </div>
                 </div>
 </aside>,
-exports:<aside className="workspace-sidebar panel">
-                <div className="panel-heading"><div><Video size={15} /><span>导出</span></div>
-                  <button className="mini-icon" title="导出当前场景" aria-label="导出当前场景" disabled={exporting || projectBusy} onClick={() => setExportDialogOpen(true)}><Download size={15} /></button>
+exports:<aside className="workspace-sidebar panel export-sidebar">
+                <div className="panel-heading"><div><Video size={15} /><span>{ui("导出")}</span></div>
+                  <button className="mini-icon" title={ui("导出当前场景")} aria-label={ui("导出当前场景")} disabled={exporting || filmActivity || projectBusy} onClick={() => setExportDialogOpen(true)}><Download size={15} /></button>
                 </div>
                 <div className="sidebar-export-list">
-                  {exportHistory.length === 0 ? <div className="sidebar-empty"><FileVideo size={28} /><span>还没有导出记录</span></div> : exportHistory.map(exportHistoryRow)}
+                  {exportHistory.length === 0 ? <div className="sidebar-empty"><FileVideo size={28} /><span>{ui("还没有导出记录")}</span></div> : exportHistory.map(exportHistoryRow)}
                 </div>
                 {!window.studioStore && <CeFilmPanel
                   scenes={scenes}
                   projectName={config.projectName}
                   disabled={aiBusy || exporting}
+                  source={code}
+                  beforeRender={async()=>{
+                    await stopCommunityPreview();
+                    return !dirty||(await save(false)).ok;
+                  }}
+                  onActivity={setFilmActivity}
                   onProgress={(message) => setLogs((items) => [...items.slice(-249), `[CE 成片] ${message}`])}
                 />}
 </aside>,
 code:<section className="code-panel panel">
               <div className="panel-heading code-heading">
                 <div><Code2 size={16} /><span>scene.py</span>{dirty && <span className="dirty-dot" />}</div>
-                <div className="heading-actions"><button className="text-button" title="撤销" onClick={() => undoUnified(false)}><Undo2 size={14} /><span>撤销</span></button><button className="text-button" title="保存" onClick={() => save()}><Save size={14} /><span>保存</span></button><button title="关闭代码面板" onClick={()=>setCodeVisible(false)}><X size={14}/></button></div>
+                <div className="heading-actions"><button className="text-button" title={ui("撤销")} onClick={() => undoUnified(false)}><Undo2 size={14} /><span>{ui("撤销")}</span></button><button className="text-button" title={ui("保存")} onClick={() => save()}><Save size={14} /><span>{ui("保存")}</span></button><button title={ui("关闭代码面板")} onClick={()=>setCodeVisible(false)}><X size={14}/></button></div>
               </div>
-              {proposal && <div className="inline-review-bar"><span>{diffHunks.length} 处更改 · 待确认</span><button disabled={reviewBusy} onClick={rejectReview}>放弃</button><button className="save-button" disabled={reviewBusy} onClick={applyReview}>{reviewBusy ? "应用中…" : "确认"}</button></div>}
+              {proposal && <div className="inline-review-bar"><span>{diffHunks.length} {" " + ui("处更改 · 待确认")}</span><button disabled={reviewBusy} onClick={rejectReview}>{ui("放弃")}</button><button className="save-button" disabled={reviewBusy} onClick={applyReview}>{reviewBusy ? ui("应用中…") : ui("确认")}</button></div>}
               {proposal && reviewMessage && <div className="review-warning" role="alert">{reviewMessage}</div>}
-              <div className="editor-wrap">{proposal ? <DiffEditor keepCurrentOriginalModel keepCurrentModifiedModel onMount={editor=>{const model=editor.getModel();editor.onDidDispose(()=>queueMicrotask(()=>{model?.original.dispose();model?.modified.dispose();}));}} height="100%" language="python" original={proposal.baseContent} modified={proposal.proposedContent} beforeMount={monaco=>monaco.editor.defineTheme("inline-review",{base:"vs-dark",inherit:true,rules:[],colors:{"diffEditor.insertedTextBackground":"#3b665033","diffEditor.removedTextBackground":"#75454a33","diffEditor.insertedLineBackground":"#28433755","diffEditor.removedLineBackground":"#4d2f3355"}})} theme="inline-review" options={{mouseWheelZoom:false,readOnly:true,renderSideBySide:false,renderOverviewRuler:false,scrollbar:{verticalScrollbarSize:6,horizontalScrollbarSize:6},minimap:{enabled:false},fontSize:codeFontSize,lineHeight:Math.round(codeFontSize*1.55),scrollBeyondLastLine:false,automaticLayout:true}} /> : <Editor height="100%" defaultLanguage="python" value={code} onChange={(value) => setCode(value ?? "")} onMount={(editor,monaco) => { editor.addAction({id:"studio.run-selection",label:"运行选中动画",keybindings:[monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],contextMenuGroupId:"navigation",contextMenuOrder:1,run:()=>localRunRef.current()}); editorRef.current = editor; codeHighlightRef.current = editor.createDecorationsCollection([]); }} theme="vs-dark" options={{
+              <div className="editor-wrap">{proposal ? <DiffEditor keepCurrentOriginalModel keepCurrentModifiedModel onMount={editor=>{const model=editor.getModel();editor.onDidDispose(()=>queueMicrotask(()=>{model?.original.dispose();model?.modified.dispose();}));}} height="100%" language="python" original={proposal.baseContent} modified={proposal.proposedContent} beforeMount={monaco=>monaco.editor.defineTheme("inline-review",{base:"vs-dark",inherit:true,rules:[],colors:{"diffEditor.insertedTextBackground":"#3b665033","diffEditor.removedTextBackground":"#75454a33","diffEditor.insertedLineBackground":"#28433755","diffEditor.removedLineBackground":"#4d2f3355"}})} theme="inline-review" options={{mouseWheelZoom:false,readOnly:true,renderSideBySide:false,renderOverviewRuler:false,scrollbar:{verticalScrollbarSize:6,horizontalScrollbarSize:6},minimap:{enabled:false},fontSize:codeFontSize,lineHeight:Math.round(codeFontSize*1.55),scrollBeyondLastLine:false,automaticLayout:true}} /> : <Editor height="100%" defaultLanguage="python" value={code} onChange={(value) => setCode(value ?? "")} onMount={(editor,monaco) => { editor.addAction({id:"studio.run-selection",label:"运行选中动画",keybindings:[monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],contextMenuGroupId:"navigation",contextMenuOrder:1,run:()=>localRunRef.current()}); editorRef.current = editor;
+                // A hidden or reparented WKWebView may defer ResizeObserver.
+                const resizeEditor = () => {
+                  const root = editor.getDomNode()?.parentElement;
+                  if (root && root.clientWidth > 5 && root.clientHeight > 5) editor.layout({width:root.clientWidth,height:root.clientHeight});
+                };
+                const layoutTimers=[0,120,450].map(delay=>window.setTimeout(resizeEditor,delay));
+                window.addEventListener("resize", resizeEditor);
+                editor.onDidDispose(()=>{layoutTimers.forEach(t=>clearTimeout(t));window.removeEventListener("resize",resizeEditor)});
+                codeHighlightRef.current = editor.createDecorationsCollection([]); }} theme="vs-dark" options={{
                 mouseWheelZoom: false, readOnly: blenderImportOpen,
                 scrollbar: { verticalScrollbarSize: 6, horizontalScrollbarSize: 6 }, overviewRulerLanes: 0, minimap: { enabled: false }, fontSize: codeFontSize, fontFamily: IS_MAC ? "SF Mono, Menlo, Monaco, monospace" : "Cascadia Code, Consolas, monospace", fontLigatures: true, lineHeight: Math.round(codeFontSize*1.55),
                 padding: { top: 15 }, scrollBeyondLastLine: false, smoothScrolling: true, renderLineHighlight: "gutter", overviewRulerBorder: false, hideCursorInOverviewRuler: true,
                 automaticLayout: true, bracketPairColorization: { enabled: true }, guides: { bracketPairs: true, indentation: true }, stickyScroll: { enabled: true }, renderWhitespace: "selection",
               }} />}</div>
 </section>,
-preview:<section className="preview-panel panel">
+preview:<section className={community ? "preview-panel panel community-preview" : "preview-panel panel"}>
               <div className="panel-heading preview-heading">
-                <div><Box size={16} /><span>实时画面</span></div>
+                <div><Box size={16} /><span>{community ? "Manim CE" : ui("实时画面")}</span></div>
                 <div className="preview-tools">
-                  <div className="viewport-tool-switch" role="toolbar" aria-label="几何与视图工具">
-                    <button className={interactionMode === "view" ? "active" : ""} title={`镜头控制 · ${shortcuts.toolView}`} aria-label="查看" aria-pressed={interactionMode === "view"} onClick={() => void setViewportInteractionMode("view")}><Hand size={14} /></button>
-                    <button className={interactionMode === "select" ? "active" : ""} title={`选择/移动对象 · ${shortcuts.toolSelect}`} aria-label="选择/移动" aria-pressed={interactionMode === "select"} onClick={() => void setViewportInteractionMode("select")}><MousePointer2 size={14} /></button>
+                  {community && <button className="ce-preview-toggle mini-icon" title={proxyRendering ? ui("停止预览") : ui("播放 / 暂停")} aria-label={proxyRendering ? ui("停止预览") : ui("播放 / 暂停")} disabled={exporting || filmActivity} onClick={()=>void playCommunity()}>{proxyRendering ? <X size={14}/> : videoPlaying ? <Pause size={14}/> : <Play size={14}/>}</button>}
+                  <div className="viewport-tool-switch" role="toolbar" aria-label={ui("几何与视图工具")}>
+                    <button className={interactionMode === "view" ? "active" : ""} title={`${ui("镜头控制 ·") + " "}${shortcuts.toolView}`} aria-label={ui("查看")} aria-pressed={interactionMode === "view"} onClick={() => void setViewportInteractionMode("view")}><Hand size={14} /></button>
+                    <button className={interactionMode === "select" ? "active" : ""} title={`${ui("选择/移动对象 ·") + " "}${shortcuts.toolSelect}`} aria-label={ui("选择/移动")} aria-pressed={interactionMode === "select"} onClick={() => void setViewportInteractionMode("select")}><MousePointer2 size={14} /></button>
                     <div className="edit-toolbox">
-                      <button className={`edit-tool-trigger ${interactionMode === "annotate" ? "active" : ""}`} aria-pressed={interactionMode === "annotate"} title="添加对象" aria-label="添加对象" onClick={async () => {
+                      <button className={`edit-tool-trigger ${interactionMode === "annotate" ? "active" : ""}`} aria-pressed={interactionMode === "annotate"} title={ui("添加对象")} aria-label={ui("添加对象")} onClick={async () => {
                         if (!sceneRunningRef.current) {
                           const saved = await save(false);
                           if (!saved.ok) return;
@@ -4764,34 +4929,35 @@ preview:<section className="preview-panel panel">
                         await setViewportInteractionMode("annotate");
                       }}><PenTool size={14} /></button>
                     </div>
-                    <button className={interactionMode === "edge" ? "active" : ""} title="边编辑 · 悬停预览，单击选中并拖动" aria-label="边编辑" aria-pressed={interactionMode === "edge"} onClick={() => void setViewportInteractionMode("edge")}><BetweenHorizontalStart size={14} /></button>
+                    <button className={interactionMode === "edge" ? "active" : ""} title={ui("边编辑 · 悬停预览，单击选中并拖动")} aria-label={ui("边编辑")} aria-pressed={interactionMode === "edge"} onClick={() => void setViewportInteractionMode("edge")}><BetweenHorizontalStart size={14} /></button>
                     {([["move", `移动选中对象 · ${shortcuts.toolMove}`, Move3d], ["rotate", `旋转选中对象 · ${shortcuts.toolRotate}`, Rotate3d], ["scale", `缩放选中对象 · ${shortcuts.toolScale}`, Scale3d]] as Array<[InteractionMode, string, typeof Hand]>).map(([mode, title, Icon]) => <button key={mode} className={interactionMode === mode ? "active" : ""} title={title} aria-label={title} aria-pressed={interactionMode === mode} onClick={() => void setViewportInteractionMode(mode)}><Icon size={14} /></button>)}
                   </div>
-                  <span role="status" aria-live="polite" className={`hybrid-preview-status ${hybridSeeking ? "seeking" : previewEmbedded ? "ready" : "loading"}`}>{/失败/.test(previewMessage) ? "场景运行失败" : timelineScrubbing ? "拖动预览" : hybridSeeking ? "正在补算当前帧" : previewEmbedded ? (IS_MAC ? "实时交互" : "可直接交互") : IS_MAC && sceneRunning && /独立/.test(previewMessage) ? "独立窗口预览" : sceneRunning ? "正在准备画面" : "预览已停止"}</span>
-                  {scenes.length > 1 && <select title={sceneRunning ? "场景：停止预览后可切换" : "选择要预览的场景"} aria-label="预览场景" value={selectedScene} disabled={sceneRunning} onChange={(event) => void changeSelectedScene(event.target.value)}>{scenes.map((scene) => <option key={scene} value={scene}>场景 · {scene}</option>)}</select>}
-                  <button className="preview-quality" aria-label="预览画质" aria-haspopup="listbox" title="预览画质" disabled={qualityChanging} onClick={async event=>{const r=event.currentTarget.getBoundingClientRect();const next=await window.studio.showQualityMenu({x:r.x,y:r.y,width:r.width,height:r.height},quality);if(next)void changePreviewQuality(next);}}>{qualityChanging ? "切换中…" : ({low:"480p",medium:"720p",high:"1080p",ultra:"4K"})[quality]}<ChevronDown size={12}/></button>
-                  <button className="mini-icon preview-help" title="交互说明" onClick={() => setHintsOpen(true)}><CircleHelp size={15} /></button>
-                  <button className="mini-icon preview-history" title="导出历史" onClick={() => setHistoryOpen(true)}><History size={15} /></button>
-                  <button className="mini-icon focus-preview-button" title={previewFocus ? "退出专注预览" : "专注预览"} onClick={() => setPreviewFocus((value) => !value)}>{previewFocus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
+                  <span role="status" aria-live="polite" className={`hybrid-preview-status ${hybridSeeking ? "seeking" : previewEmbedded ? "ready" : "loading"}`}>{/失败/.test(previewMessage) ? ui("场景运行失败") : timelineScrubbing ? ui("拖动预览") : hybridSeeking ? ui("正在补算当前帧") : previewEmbedded ? (IS_MAC ? ui("实时交互") : ui("可直接交互")) : IS_MAC && sceneRunning && /独立/.test(previewMessage) ? ui("独立窗口预览") : sceneRunning ? ui("正在准备画面") : ui("预览已停止")}</span>
+                  {scenes.length > 1 && <select title={sceneRunning ? ui("场景：停止预览后可切换") : ui("选择要预览的场景")} aria-label={ui("预览场景")} value={selectedScene} disabled={sceneRunning} onChange={(event) => void changeSelectedScene(event.target.value)}>{scenes.map((scene) => <option key={scene} value={scene}>{ui("场景 ·") + " "}{scene}</option>)}</select>}
+                  <button className="preview-quality" aria-label={ui("预览画质")} aria-haspopup="listbox" title={ui("预览画质")} disabled={qualityChanging} onClick={async event=>{const r=event.currentTarget.getBoundingClientRect();const next=await window.studio.showQualityMenu({x:r.x,y:r.y,width:r.width,height:r.height},quality);if(next)void changePreviewQuality(next);}}>{qualityChanging ? ui("切换中…") : ({low:"480p",medium:"720p",high:"1080p",ultra:"4K"})[quality]}<ChevronDown size={12}/></button>
+                  <button className="mini-icon preview-help" title={ui("交互说明")} onClick={() => setHintsOpen(true)}><CircleHelp size={15} /></button>
+                  <button className="mini-icon preview-history" title={ui("导出历史")} onClick={() => setHistoryOpen(true)}><History size={15} /></button>
+                  <button className="mini-icon focus-preview-button" title={previewFocus ? ui("退出专注预览") : ui("专注预览")} onClick={() => setPreviewFocus((value) => !value)}>{previewFocus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
                 </div>
               </div>
-              <div className={`viewport-slot ${annotationPalette ? "creating-object" : ""}`} ref={viewportSlotRef}>
+              <div className={`viewport-slot ${annotationPalette ? "creating-object" : ""}`}>
                 {annotationPalette && <AnnotationPalette state={annotationPalette} plane={workPlane} onClose={() => setAnnotationPalette(null)} onCreate={createAnnotation} />}
                 <div
                   className={`viewport ${previewEmbedded && !hybridSeeking ? "native-active" : ""} ${previewHostMoving ? "host-moving" : ""} ${hybridSeeking ? "hybrid-seeking" : ""}`}
                   tabIndex={0}
                   role="region"
-                  aria-label="动画预览。滚轮缩放，按住中键或 Option 拖动旋转，加 Shift 拖动平移。"
+                  aria-label={ui("动画预览。滚轮缩放，按住中键或 Option 拖动旋转，加 Shift 拖动平移。")}
                   onKeyUp={macLive.keyUp}
                   onPointerEnter={() => { if (replaySession && !videoPlaying) void restoreCanvasInteraction(); }}
-                  onPointerDown={event=>{event.currentTarget.focus();if (!(event.target as Element).closest('button')) void restoreCanvasInteraction();}}
+                  onPointerDown={event=>{if(community)return;event.currentTarget.focus();if (!(event.target as Element).closest('button')) void restoreCanvasInteraction();}}
                   onKeyDown={event=>{
+                    if (community) return;
                     macLive.keyDown(event);
                     if (event.target === event.currentTarget && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') event.currentTarget.dataset.pasteKind = event.shiftKey ? 'formula' : 'text';
                   }}
                   onBlur={event=>{delete event.currentTarget.dataset.pasteKind;macLive.reset();}}
                   onPaste={event=>{
-                    if (event.target !== event.currentTarget || document.activeElement !== event.currentTarget) return;
+                    if (community || event.target !== event.currentTarget || document.activeElement !== event.currentTarget) return;
                     event.preventDefault(); event.stopPropagation();
                     const content = event.clipboardData.getData('text/plain');
                     const kind = event.currentTarget.dataset.pasteKind === 'formula' ? 'formula' : 'text';
@@ -4799,7 +4965,6 @@ preview:<section className="preview-panel panel">
                     if (content.trim()) void commitSceneObject({...lastViewportPointerRef.current}, kind, content);
                   }}
                   ref={viewportRef}
-                  style={{ width: viewportSize.width, height: viewportSize.height }}
                   onPointerMove={(event) => {
                     const rect = event.currentTarget.getBoundingClientRect();
                     if (!rect.width || !rect.height) return;
@@ -4809,29 +4974,43 @@ preview:<section className="preview-panel panel">
                   }}
                 >
                   
+                  {community && !storageWarning && (proxyUrl ?
+                    <video ref={proxyVideoRef} className="ce-preview-video" key={proxyUrl} src={proxyUrl} muted playsInline preload="auto"
+                      onLoadedMetadata={e=>{const length=e.currentTarget.duration;if(Number.isFinite(length))setObservedDuration(length);}}
+                      onPlay={()=>{setVideoPlaying(true);setReplaySession(true);}}
+                      onPause={()=>setVideoPlaying(false)}
+                      onEnded={e=>{setVideoPlaying(false);setPlayhead(e.currentTarget.duration);}}
+                      onError={()=>{pendingProxyPlaybackRef.current=false;setProxyUrl(null);setReplaySession(false);setVideoPlaying(false);setToast({tone:"error",message:ui("视频预览加载失败。")});}}/>
+                    : <div className="ce-preview-prompt">
+                      <button className="cancel-button" disabled={exporting || filmActivity} onClick={()=>void playCommunity()}>
+                        {proxyRendering ? <X size={14}/> : <Play size={14}/>}
+                        {proxyRendering ? ui("停止预览") : ui("预览视频")}
+                      </button>
+                      <span role="status" title={proxyStatus}>{proxyRendering ? ui("正在生成视频预览…") : ui("Manim CE · 在导出面板中添加旁白")}</span>
+                    </div>)}
                   <div className="mac-live-surface" hidden={!macLive.ready || hybridSeeking || replaySession}>{macLive.element}</div>
                   {IS_MAC && <MacCameraGizmo hidden={!macLive.ready || hybridSeeking || Boolean(replaySession) || exporting} onView={view => void setStandardCameraView(view)} />}
                   {studioScrub.element}
                   {storageWarning && !sceneRunning && !exporting && <div className="storage-rest" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
                     <div>
-                      {starterId ? <img src={"./starters/"+sampleId+".png"} alt="原始模板封面" /> : lastFrame && <img src={lastFrame} alt="上一次预览" />}
-                      <strong>{sampleId ? starterTitle(sampleId)+" · 模板封面" : "可继续编辑和保存"}</strong>
+                      {starterId ? <img src={"./starters/"+sampleId+".png"} alt={ui("原始模板封面")} /> : lastFrame && <img src={lastFrame} alt="上一次预览" />}
+                      <strong>{sampleId ? starterTitle(sampleId)+" " + ui("· 模板封面") : ui("可继续编辑和保存")}</strong>
                       <span role="status">{storageWarning}</span>
                       <div className="storage-actions">
-                        {starterId && <button className="cancel-button" onClick={()=>setSampleOpen(true)}>查看模板样片</button>}
-                        {!lightRendering && <button type="button" className="cancel-button light-start" disabled={lightPending || projectBusy} title="仅本次启动有效。单任务内存上限 1.25 GiB，合计 1.75 GiB。交换内存增量超过 256 MiB 或磁盘剩余低于 4 GiB 时停止。" onClick={()=>void startLightRendering()}>{lightPending?"正在启动…":"启用轻量渲染"}</button>}
-                        <button className="cancel-button" disabled={lightPending} onClick={()=>void run(false)}>重试实时预览</button>
+                        {starterId && <button className="cancel-button" onClick={()=>setSampleOpen(true)}>{ui("查看模板样片")}</button>}
+                        {!lightRendering && <button type="button" className="cancel-button light-start" disabled={lightPending || projectBusy} title="仅本次启动有效。单任务内存上限 1.25 GiB，合计 1.75 GiB。交换内存增量超过 256 MiB 或磁盘剩余低于 4 GiB 时停止。" onClick={()=>void startLightRendering()}>{lightPending?ui("正在启动…"):ui("启用轻量渲染")}</button>}
+                        <button className="cancel-button" disabled={lightPending} onClick={()=>void run(false)}>{ui("重试实时预览")}</button>
                       </div>
                     </div>
                   </div>}
-                  {IS_MAC && !storageWarning && !macLive.ready && lastFrame && !hybridSeeking && !replaySession && <img className="last-frame" src={lastFrame} alt="上次渲染的场景画面" draggable={false} />}
-                  {IS_MAC && !storageWarning && !macLive.ready && !hybridSeeking && !replaySession && !exporting && !/失败|错误/.test(previewMessage) && <div className={lastFrame ? "mac-preview-caption" : "viewport-message mac-preview-message"}>
-                    {lastFrame ? <span>上次渲染 · 启动后可直接交互</span> : <>
+                  {!community && IS_MAC && !storageWarning && !macLive.ready && lastFrame && !hybridSeeking && !replaySession && <img className="last-frame" src={lastFrame} alt={ui("上次渲染的场景画面")} draggable={false} />}
+                  {!community && IS_MAC && !storageWarning && !macLive.ready && !hybridSeeking && !replaySession && !exporting && !/失败|错误/.test(previewMessage) && <div className={lastFrame ? "mac-preview-caption" : "viewport-message mac-preview-message"}>
+                    {lastFrame ? <span>{ui("上次渲染 · 启动后可直接交互")}</span> : <>
                       <div className="preview-glyph"><Video size={22} /></div>
-                      <strong>{sceneModel.objects.length ? "交互预览" : "从第一个对象开始"}</strong>
-                      <span>{sceneModel.objects.length ? "在这里旋转、平移和编辑场景，或拖动时间轴查看对应帧。" : "编写动画代码，或从工具栏添加对象，再打开交互预览。"}</span>
+                      <strong>{sceneModel.objects.length ? ui("交互预览") : ui("从第一个对象开始")}</strong>
+                      <span>{sceneModel.objects.length ? ui("在这里旋转、平移和编辑场景，或拖动时间轴查看对应帧。") : ui("编写动画代码，或从工具栏添加对象，再打开交互预览。")}</span>
                     </>}
-                    <button className="cancel-button" disabled={sceneRunning} onClick={() => void run(false)}>{sceneRunning ? "正在连接实时预览…" : "启动实时预览"}<Play size={14} /></button>
+                    <button className="cancel-button" disabled={sceneRunning} onClick={() => void run(false)}>{sceneRunning ? ui("正在连接实时预览…") : ui("启动实时预览")}<Play size={14} /></button>
                   </div>}
 
                   {hybridSeeking && exactFrameUrl && <img className="exact-frame front" src={exactFrameUrl} alt="" draggable={false} />}
@@ -4841,21 +5020,21 @@ preview:<section className="preview-panel panel">
                       left: `${50 + creationGhost.fixed[0] / 14.22 * 100}%`,
                       top: `${50 - creationGhost.fixed[1] / 8 * 100}%`,
                     }}
-                    aria-label="正在创建对象"
+                    aria-label={ui("正在创建对象")}
                   />}
-                  {!replaySession && hybridSeeking && !exactFrameUrl && /失败|错误/.test(exactFrameStatus) && <div className="viewport-message"><div className={`preview-glyph ${exactFrameRendering ? "loading" : ""}`}><Clock3 size={18} /></div><strong>正在定位到 {playhead.toFixed(2)} 秒</strong><span>{exactFrameStatus}</span></div>}
+                  {!replaySession && hybridSeeking && !exactFrameUrl && /失败|错误/.test(exactFrameStatus) && <div className="viewport-message"><div className={`preview-glyph ${exactFrameRendering ? "loading" : ""}`}><Clock3 size={18} /></div><strong>{ui("正在定位到") + " "}{playhead.toFixed(2)} {" " + ui("秒")}</strong><span>{exactFrameStatus}</span></div>}
                   {!replaySession && hybridSeeking && exactFrameUrl && /失败|错误/.test(exactFrameStatus) && <div className={`exact-frame-status ${exactFrameRendering ? "rendering" : ""}`}>{exactFrameStatus}</div>}
-                  {!replaySession && !hybridSeeking && !previewEmbedded && /失败|错误/.test(previewMessage) && <div className="viewport-message"><div className={`preview-glyph ${sceneRunning ? "loading" : ""}`}><Play size={18} /></div><strong>{exporting ? "正在导出视频" : sceneRunning || /失败/.test(previewMessage) ? previewMessage : lastFrame ? "上一次预览" : config.runtimeReady ? "正在准备实时画面" : "运行环境尚未就绪"}</strong><span>{exporting ? "导出在后台进行，可在下方查看进度" : sceneRunning ? "完成后可直接用鼠标交互" : "拖动时间轴或点击下方按钮即可恢复交互画面"}</span></div>}
-                  {!config.runtimeReady && <button className="setup-button" onClick={() => window.studio.openRuntimeSetup()}>查看环境设置 <ExternalLink size={14} /></button>}
+                  {!replaySession && !hybridSeeking && !previewEmbedded && /失败|错误/.test(previewMessage) && <div className="viewport-message"><div className={`preview-glyph ${sceneRunning ? "loading" : ""}`}><Play size={18} /></div><strong>{exporting ? ui("正在导出视频") : sceneRunning || /失败/.test(previewMessage) ? previewMessage : lastFrame ? "上一次预览" : config.runtimeReady ? ui("正在准备实时画面") : ui("运行环境尚未就绪")}</strong><span>{exporting ? ui("导出在后台进行，可在下方查看进度") : sceneRunning ? ui("完成后可直接用鼠标交互") : ui("拖动时间轴或点击下方按钮即可恢复交互画面")}</span></div>}
+                  {!config.runtimeReady && <button className="setup-button" onClick={() => window.studio.openRuntimeSetup()}>{ui("查看环境设置") + " "}<ExternalLink size={14} /></button>}
                 </div>
               </div>
-              {exportProgress?.active && <div className="export-progress"><div><span>正在导出 {exportProgress.sceneName}</span><strong>{formatExportProgress(exportProgress)}</strong></div><div className="progress-track"><span style={{ width: `${Math.max(2, exportProgress.progress)}%` }} /></div></div>}
+              {exportProgress?.active && <div className="export-progress"><div><span>{ui("正在导出") + " "}{exportProgress.sceneName}</span><strong>{formatExportProgress(exportProgress)}</strong></div><div className="progress-track"><span style={{ width: `${Math.max(2, exportProgress.progress)}%` }} /></div></div>}
 </section>,
-timeline:<TimelinePanel audioProject={config.projectName} audioScene={selectedScene} characterEvents={characterTimelineEvents(code)} onMoveCharacterEvent={(id, time) => { const next = moveCharacterTimelineEvent(codeRef.current, id, time); if (next !== codeRef.current) void commitTimelineEdit(next, time, "角色表情／动作关键帧已移动"); }} onCharacterMenu={openTimelineCharacterMenu} onDragActiveChange={(active) => { if (active && scrubPausedIntentRef.current === null) scrubPausedIntentRef.current = liveSeekPendingRef.current ? liveSeekDesiredPausedRef.current : scenePausedRef.current; if (!active) queueMicrotask(() => { scrubPausedIntentRef.current = null; }); timelineDragActiveRef.current = active; if (active) { ++liveSeekRequestRef.current; liveSeekTargetRef.current = null; liveSeekPendingRef.current = false; } }} open={true} height={timelineHeight} onResizeStart={(event) => beginVerticalResize(event, "timeline")} onToggle={() => setTimelineVisible(false)} objects={sceneModel.objects} clips={sceneModel.clips} duration={timelineDuration} playhead={playhead} setPlayhead={seekTimeline} setVisualPlayhead={previewUnifiedScrub} selected={selectedObjectName} onSelect={name=>{const object=sceneModel.objects.find(o=>o.name===name);if(object)void selectAndRevealObject(object);else setSelectedObjectName(name);}} onDeleteTrack={deleteTimelineObject} onRevealCode={revealCode} cameraKeys={cameraKeyframes} objectKeys={objectKeyframes} onRecordCamera={recordCameraKeyframe} onApplyCamera={applyCameraAnimation} onMoveCameraKey={moveCameraKeyframe} onDeleteCameraKey={deleteCameraKeyframe} onChangeCameraRate={changeCameraKeyframeRate} onMoveObjectKey={moveObjectKeyframe} onDeleteObjectKey={deleteObjectKeyframe} onChangeObjectKey={changeObjectKeyframeOptions} onOpenCatalog={openAnimationCatalog} onOpenDoc={setConfigDoc} onPreviewClip={previewTimelineClip} onPreviewTrim={previewTimelineTrim} onMoveClip={moveTimelineClip} onTrimClip={trimTimelineClip} onResizeClip={resizeTimelineClip} onContextRequest={(state) => { if (!state) { setTimelineMenu(null); return; } const object = state.object || sceneModel.objects.find((item) => item.name === state.clip?.target); if (state.kind !== "object" && object?.annotationType === "character") openTimelineCharacterMenu(object.name, state.time, state.x, state.y); else setTimelineMenu(state); }} isPlaying={replaySession ? videoPlaying : sceneRunning && !scenePaused} isRunning={sceneRunning} exporting={exporting} onPlayPause={handlePlayPause} onRestart={restart} onStop={() => {if (exporting) { void window.studio.stopScene(); return; } pendingProxyPlaybackRef.current=false;++proxyPlaybackRequestRef.current;proxyVideoRef.current?.pause();setVideoPlaying(false);setReplaySession(false);void seekTimeline(0);}} onExport={() => setExportDialogOpen(true)} />,
+timeline:<TimelinePanel community={community} audioProject={config.projectName} audioScene={selectedScene} characterEvents={characterTimelineEvents(code)} onMoveCharacterEvent={(id, time) => { const next = moveCharacterTimelineEvent(codeRef.current, id, time); if (next !== codeRef.current) void commitTimelineEdit(next, time, "角色表情／动作关键帧已移动"); }} onCharacterMenu={openTimelineCharacterMenu} onDragActiveChange={(active) => { if (active && scrubPausedIntentRef.current === null) scrubPausedIntentRef.current = liveSeekPendingRef.current ? liveSeekDesiredPausedRef.current : scenePausedRef.current; if (!active) queueMicrotask(() => { scrubPausedIntentRef.current = null; }); timelineDragActiveRef.current = active; if (active) { ++liveSeekRequestRef.current; liveSeekTargetRef.current = null; liveSeekPendingRef.current = false; } }} open={true} height={timelineHeight} onResizeStart={(event) => beginVerticalResize(event, "timeline")} onToggle={() => setTimelineVisible(false)} objects={sceneModel.objects} clips={sceneModel.clips} duration={timelineDuration} playhead={playhead} setPlayhead={seekTimeline} setVisualPlayhead={previewUnifiedScrub} selected={selectedObjectName} onSelect={name=>{const object=sceneModel.objects.find(o=>o.name===name);if(object)void selectAndRevealObject(object);else setSelectedObjectName(name);}} onDeleteTrack={deleteTimelineObject} onRevealCode={revealCode} cameraKeys={community ? [] : cameraKeyframes} objectKeys={community ? {} : objectKeyframes} onRecordCamera={recordCameraKeyframe} onApplyCamera={applyCameraAnimation} onMoveCameraKey={moveCameraKeyframe} onDeleteCameraKey={deleteCameraKeyframe} onChangeCameraRate={changeCameraKeyframeRate} onMoveObjectKey={moveObjectKeyframe} onDeleteObjectKey={deleteObjectKeyframe} onChangeObjectKey={changeObjectKeyframeOptions} onOpenCatalog={openAnimationCatalog} onOpenDoc={setConfigDoc} onPreviewClip={previewTimelineClip} onPreviewTrim={previewTimelineTrim} onMoveClip={moveTimelineClip} onTrimClip={trimTimelineClip} onResizeClip={resizeTimelineClip} onContextRequest={(state) => { if (community || !state) { setTimelineMenu(null); return; } const object = state.object || sceneModel.objects.find((item) => item.name === state.clip?.target); if (state.kind !== "object" && object?.annotationType === "character") openTimelineCharacterMenu(object.name, state.time, state.x, state.y); else setTimelineMenu(state); }} isPlaying={replaySession ? videoPlaying : sceneRunning && !scenePaused} isRunning={sceneRunning || (community && (proxyRendering || !!proxyUrl))} exporting={exporting} onPlayPause={handlePlayPause} onRestart={restart} onStop={() => {if (exporting) { void window.studio.stopScene(); return; } if (community) {void stopCommunityPreview();seekCommunity(0);return;} pendingProxyPlaybackRef.current=false;++proxyPlaybackRequestRef.current;proxyVideoRef.current?.pause();setVideoPlaying(false);setReplaySession(false);void seekTimeline(0);}} onExport={() => !filmActivity && setExportDialogOpen(true)} />,
 log:<section className="console open"><div className="console-output" ref={consoleRef}>{logs.map((line, index) => <div key={`${index}-${line}`}>{line}</div>)}</div>
 </section>
 }} />
-          <footer className="statusbar"><span style={{visibility:config.runtimeReady && !connectionNotice?"hidden":undefined}}><span className={`status-dot ${config.runtimeReady ? "online" : ""}`} />{config.runtimeReady ? "ManimGL 已连接" : "ManimGL 待设置"}</span><span className="project-path">{config.projectName} · {config.projectPath}</span><span>{selectedScene} · {quality === "low" ? "480p" : quality === "high" ? "1080p" : quality === "ultra" ? "4K" : "720p"}</span></footer>
+          <footer className="statusbar"><span style={{visibility:config.runtimeReady && !connectionNotice?"hidden":undefined}}><span className={`status-dot ${config.runtimeReady ? "online" : ""}`} />{config.runtimeReady ? ui("ManimGL 已连接") : ui("ManimGL 待设置")}</span><span className="project-path">{config.projectName} · {config.projectPath}</span><span>{selectedScene} · {quality === "low" ? "480p" : quality === "high" ? "1080p" : quality === "ultra" ? "4K" : "720p"}</span></footer>
         </>
       )}
 
@@ -4864,8 +5043,8 @@ log:<section className="console open"><div className="console-output" ref={conso
       {animationCatalogOpen && <AnimationLibraryDialog catalog={animationCatalog} apis={apiCatalog} onClose={() => setAnimationCatalogOpen(false)} onOpenDoc={(item) => { setAnimationCatalogOpen(false); setConfigDoc({ name: item.name, category: item.kind === "动画" ? "animation" : "object" }); }} onApply={applyLibraryExample} />}
       {configDoc && <ConfigDocumentationDialog state={configDoc} api={apiCatalog.find((item) => item.name === configDoc.name)} related={configDoc.category === "rate" ? [] : apiCatalog.filter((item) => familyForApi(item.name, item.kind === "动画" ? "animation" : "object") === familyForApi(configDoc.name, configDoc.category)).slice(0, 18)} onNavigate={(item) => setConfigDoc({ name: item.name, category: item.kind === "动画" ? "animation" : "object" })} onClose={() => setConfigDoc(null)} onApply={applyLibraryExample} />}
       {blenderImportOpen && <BlenderImportDialog busy={projectBusy} onClose={() => setBlenderImportOpen(false)} onImport={importBlender} />}
-      {sampleOpen && starterId && <InfoDialog title={starterTitle(sampleId)+" · 模板样片"} onClose={()=>setSampleOpen(false)}>
-        <video aria-label="模板样片" controls autoPlay muted loop playsInline src={"./starters/"+sampleId+".mp4"} style={{width:"100%", maxHeight:"60vh",display:"block"}}/>
+      {sampleOpen && starterId && <InfoDialog title={starterTitle(sampleId)+" " + ui("· 模板样片")} onClose={()=>setSampleOpen(false)}>
+        <video aria-label={ui("模板样片")} controls autoPlay muted loop playsInline src={"./starters/"+sampleId+".mp4"} style={{width:"100%", maxHeight:"60vh",display:"block"}}/>
       </InfoDialog>}
       {(projectDialog || import3b1bOpen) && <ProjectNameDialog state={projectDialog || { mode: "create" }} busy={projectBusy} onClose={() => { setProjectDialog(null); setImport3b1bOpen(false); }} onSubmit={submitProjectName} onImported={async (name, data) => { await refreshProjects(data); setProjectDialog(null); setImport3b1bOpen(false); await openProject(name); }} onProjectsChanged={refreshProjects} />}
       {runtimeDependencyStop && <DependencyStopDialog
@@ -4879,20 +5058,20 @@ log:<section className="console open"><div className="console-output" ref={conso
         }}
         onMissing={setRuntimeDependencyStop}
       />}
-      {pendingTrash && <ConfirmDialog title={pendingTrash.kind==='folder'?"删除整个文件夹？":"移入回收站？"} message={pendingTrash.kind==='folder'?`“${pendingTrash.name}”及其中全部 ${pendingTrash.count} 个项目（含已归档项目）会一起移入回收站，可以整组恢复。`:`项目“${pendingTrash.name}”会移入本机回收区，之后可以恢复。`} busy={projectBusy} onClose={() => setPendingTrash(null)} onConfirm={moveProjectToTrash} />}
+      {pendingTrash && <ConfirmDialog title={pendingTrash.kind==='folder'?ui("删除整个文件夹？"):ui("移入回收站？")} message={pendingTrash.kind==='folder'?uiMessage("“{name}”及其中全部 {count} 个项目（含已归档项目）会一起移入回收站，可以整组恢复。",{name:pendingTrash.name,count:pendingTrash.count}):uiMessage("项目“{name}”会移入本机回收区，之后可以恢复。",{name:pendingTrash.name})} busy={projectBusy} onClose={() => setPendingTrash(null)} onConfirm={moveProjectToTrash} />}
       
-      {hintsOpen && <InfoDialog title="ManimGL 交互操作" onClose={() => setHintsOpen(false)}><div className="shortcut-grid"><span>{IS_MAC ? "Option + 拖动 / 中键拖动" : "鼠标中键拖动"}</span><strong>旋转 3D 摄像机</strong><span>{IS_MAC ? "Shift + Option + 拖动" : "Shift + 中键"}</span><strong>平移摄像机</strong><span>滚轮</span><strong>缩放画面</strong><span>暂停时操作</span><strong>动画不动，但仍可自由观察 3D 画面</strong><span>{IS_MAC ? "Fn + ← / 坐标轴居中按钮" : "Home / 坐标轴居中按钮"}</span><strong>对准场景中心</strong><span>{displayShortcut(shortcuts.undo)}</span><strong>撤销最近一次代码或时间轴修改</strong><span>{displayShortcut(IS_MAC ? "Cmd+V" : "Ctrl+V")}（画面内）</span><strong>在鼠标位置粘贴文字</strong><span>{displayShortcut(IS_MAC ? "Cmd+Shift+V" : "Ctrl+Shift+V")}（画面内）</span><strong>在鼠标位置粘贴公式</strong><span>{displayShortcut(IS_MAC ? "Cmd+Enter" : "Ctrl+Enter")}（代码内）</span><strong>运行选中的完整动画语句</strong><span>{displayShortcut(shortcuts.focusPreview)}</span><strong>进入或退出专注预览</strong></div></InfoDialog>}
-      {historyOpen && <InfoDialog title="导出历史" onClose={() => setHistoryOpen(false)}><div className="export-list">{exportHistory.length === 0 ? <p className="empty-note">还没有导出记录。</p> : exportHistory.map(exportHistoryRow)}</div></InfoDialog>}
+      {hintsOpen && <InfoDialog title={ui("ManimGL 交互操作")} onClose={() => setHintsOpen(false)}><div className="shortcut-grid"><span>{IS_MAC ? ui("Option + 拖动 / 中键拖动") : ui("鼠标中键拖动")}</span><strong>{ui("旋转 3D 摄像机")}</strong><span>{IS_MAC ? ui("Shift + Option + 拖动") : ui("Shift + 中键")}</span><strong>{ui("平移摄像机")}</strong><span>{ui("滚轮")}</span><strong>{ui("缩放画面")}</strong><span>{ui("暂停时操作")}</span><strong>{ui("动画不动，但仍可自由观察 3D 画面")}</strong><span>{IS_MAC ? ui("Fn + ← / 坐标轴居中按钮") : ui("Home / 坐标轴居中按钮")}</span><strong>{ui("对准场景中心")}</strong><span>{displayShortcut(shortcuts.undo)}</span><strong>{ui("撤销最近一次代码或时间轴修改")}</strong><span>{displayShortcut(IS_MAC ? "Cmd+V" : "Ctrl+V")}{ui("（画面内）")}</span><strong>{ui("在鼠标位置粘贴文字")}</strong><span>{displayShortcut(IS_MAC ? "Cmd+Shift+V" : "Ctrl+Shift+V")}{ui("（画面内）")}</span><strong>{ui("在鼠标位置粘贴公式")}</strong><span>{displayShortcut(IS_MAC ? "Cmd+Enter" : "Ctrl+Enter")}{ui("（代码内）")}</span><strong>{ui("运行选中的完整动画语句")}</strong><span>{displayShortcut(shortcuts.focusPreview)}</span><strong>{ui("进入或退出专注预览")}</strong></div></InfoDialog>}
+      {historyOpen && <InfoDialog title={ui("导出历史")} onClose={() => setHistoryOpen(false)}><div className="export-list">{exportHistory.length === 0 ? <p className="empty-note">{ui("还没有导出记录。")}</p> : exportHistory.map(exportHistoryRow)}</div></InfoDialog>}
       {exportDialogOpen && <ExportDialog sceneName={selectedScene} initial={lastExportOptions.current} onClose={() => setExportDialogOpen(false)} onExport={startExport} />}
       {shortcutsOpen && <ShortcutsDialog shortcuts={shortcuts} onChange={setShortcuts} onClose={() => setShortcutsOpen(false)} />}
       {exportResult && !modalOpen && <div className={`export-complete-toast ${exportResult.status}`} role={exportResult.error ? "alert" : "status"}>
         <FileVideo size={20} />
-        <div><strong>{exportResult.file ? "导出完成" : "导出失败"}</strong>
-          <span title={exportResult.error || exportResult.file || undefined}>{exportResult.error || `${exportResult.sceneName} · ${formatExportMeta(exportResult)}`}</span></div>
-        <button onClick={() => void handleExportAction(exportResult)}>{exportResult.file ? "打开文件夹" : "重新导出"}</button>
-        <button aria-label="关闭导出提示" className="icon-button small" onClick={() => setExportResult(null)}><X size={14} /></button>
+        <div><strong>{exportResult.file ? ui("导出完成") : ui("导出失败")}</strong>
+          <span title={exportResult.error ? ui(exportResult.error) : exportResult.file || undefined}>{(exportResult.error && ui(exportResult.error)) || `${exportResult.sceneName} · ${formatExportMeta(exportResult)}`}</span></div>
+        <button onClick={() => void handleExportAction(exportResult)}>{exportResult.file ? ui("打开文件夹") : ui("重新导出")}</button>
+        <button aria-label={ui("关闭导出提示")} className="icon-button small" onClick={() => setExportResult(null)}><X size={14} /></button>
       </div>}
-      {toast?.tone === "error" && !proposal && <div role={toast.tone === "error" ? "alert" : "status"} className={`toast ${toast.tone}`}><span>{toast.message}</span><button onClick={() => setToast(null)}><X size={14} /></button></div>}
+      {toast?.tone === "error" && !proposal && <div role={toast.tone === "error" ? "alert" : "status"} className={`toast ${toast.tone}`}><span>{ui(toast.message)}</span><button onClick={() => setToast(null)}><X size={14} /></button></div>}
     </div>
   );
 }
@@ -4911,11 +5090,11 @@ function AnnotationPalette({ state, plane, onClose, onCreate }: { state: NonNull
   ];
   const needsText = kind === "text" || kind === "formula" || kind === "brace";
   return <section className="annotation-palette" onPointerDown={(event) => event.stopPropagation()}>
-      <header><div><WandSparkles size={15} /><strong>在画面中创建</strong></div><button aria-label="关闭对话框" onClick={onClose}><X size={14} /></button></header>
-      <div className="annotation-context"><span>{state.request.target ? `跟随对象：${state.request.target}` : `独立对象 · ${plane.toUpperCase()} 工作平面`}</span><em>{state.request.target ? "自动继承父对象的移动与退场" : "仅用当前平面确定初始位置，不吸附"}</em></div>
-      <div className="annotation-kind-grid">{choices.map((choice) => <button key={choice.kind} className={kind === choice.kind ? "selected" : ""} disabled={choice.kind === "brace" && !state.request.target} onClick={() => setKind(choice.kind)}><strong>{choice.label}</strong><span>{choice.hint}</span></button>)}</div>
-      {needsText && <label className="annotation-input"><span>{kind === "formula" ? "公式内容" : kind === "brace" ? "尺寸文字" : "文字内容"}</span><input autoFocus value={content} placeholder={kind === "formula" ? "例如：x^2+y^2" : kind === "brace" ? "例如：边长 a" : "输入文字"} onChange={(event) => setContent(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void onCreate(kind, content); }} /></label>}
-      <footer><button className="cancel-button" onClick={onClose}>取消</button><button className="save-button" onClick={() => void onCreate(kind, content)}>创建并加入时间线</button></footer>
+      <header><div><WandSparkles size={15} /><strong>{ui("在画面中创建")}</strong></div><button aria-label={ui("关闭对话框")} onClick={onClose}><X size={14} /></button></header>
+      <div className="annotation-context"><span>{state.request.target ? `${ui("跟随对象：")}${state.request.target}` : `${ui("独立对象 ·") + " "}${plane.toUpperCase()} 工作平面`}</span><em>{state.request.target ? ui("自动继承父对象的移动与退场") : ui("仅用当前平面确定初始位置，不吸附")}</em></div>
+      <div className="annotation-kind-grid">{choices.map((choice) => <button key={choice.kind} className={kind === choice.kind ? "selected" : ""} disabled={choice.kind === "brace" && !state.request.target} onClick={() => setKind(choice.kind)}><strong>{ui(choice.label)}</strong><span>{choice.hint}</span></button>)}</div>
+      {needsText && <label className="annotation-input"><span>{kind === "formula" ? ui("公式内容") : kind === "brace" ? ui("尺寸文字") : ui("文字内容")}</span><input autoFocus value={content} placeholder={kind === "formula" ? ui("例如：x^2+y^2") : kind === "brace" ? ui("例如：边长 a") : ui("输入文字")} onChange={(event) => setContent(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void onCreate(kind, content); }} /></label>}
+      <footer><button className="cancel-button" onClick={onClose}>{ui("取消")}</button><button className="save-button" onClick={() => void onCreate(kind, content)}>{ui("创建并加入时间线")}</button></footer>
   </section>;
 }
 
@@ -4935,7 +5114,7 @@ function StudioTooltips() {
 function ShortcutsDialog({ shortcuts, onChange, onClose }: { shortcuts: Record<StudioCommandId, string>; onChange: React.Dispatch<React.SetStateAction<Record<StudioCommandId, string>>>; onClose: () => void }) {
   const [search, setSearch] = useState("");
   const [recording, setRecording] = useState<StudioCommandId | null>(null);
-  const filtered = STUDIO_COMMANDS.filter((item) => `${item.label} ${item.group} ${shortcuts[item.id]}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = STUDIO_COMMANDS.filter((item) => `${ui(item.label)} ${ui(item.group)} ${shortcuts[item.id]}`.toLowerCase().includes(search.trim().toLowerCase()));
   useEffect(() => {
     if (!recording) return;
     const capture = (event: KeyboardEvent) => {
@@ -4954,13 +5133,13 @@ function ShortcutsDialog({ shortcuts, onChange, onClose }: { shortcuts: Record<S
   Object.values(shortcuts).forEach((key) => conflicts.set(key, (conflicts.get(key) || 0) + 1));
   const modalRef = useModalFocus(onClose, false);
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><section className="shortcuts-dialog" onMouseDown={(event) => event.stopPropagation()}>
-    <header><div><Keyboard size={18} /><div><strong>键盘快捷方式</strong><span>搜索命令，双击快捷键修改</span></div></div><button className="icon-button" aria-label="关闭对话框" onClick={onClose}><X size={17} /></button></header>
-    <div className="shortcut-search"><Search size={15} /><input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索命令或快捷键" /><button onClick={() => onChange(Object.fromEntries(STUDIO_COMMANDS.map((item) => [item.id, item.defaultKey])) as Record<StudioCommandId, string>)}>恢复默认</button></div>
-    <div className="shortcut-table"><div className="shortcut-table-head"><span>命令</span><span>分类</span><span>快捷键</span></div>{filtered.map((item) => {
+    <header><div><Keyboard size={18} /><div><strong>{ui("键盘快捷方式")}</strong><span>{ui("搜索命令，双击快捷键修改")}</span></div></div><button className="icon-button" aria-label={ui("关闭对话框")} onClick={onClose}><X size={17} /></button></header>
+    <div className="shortcut-search"><Search size={15} /><input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder={ui("搜索命令或快捷键")} /><button onClick={() => onChange(Object.fromEntries(STUDIO_COMMANDS.map((item) => [item.id, item.defaultKey])) as Record<StudioCommandId, string>)}>{ui("恢复默认")}</button></div>
+    <div className="shortcut-table"><div className="shortcut-table-head"><span>{ui("命令")}</span><span>{ui("分类")}</span><span>{ui("快捷键")}</span></div>{filtered.map((item) => {
       const conflict = (conflicts.get(shortcuts[item.id]) || 0) > 1;
-      return <div className="shortcut-row" key={item.id}><strong>{item.label}</strong><span>{item.group}</span><button className={`${recording === item.id ? "recording" : ""} ${conflict ? "conflict" : ""}`} title="双击重新绑定" onDoubleClick={() => setRecording(item.id)} onClick={() => recording === item.id && setRecording(null)}>{recording === item.id ? "请按下新快捷键…" : displayShortcut(shortcuts[item.id])}{conflict && recording !== item.id ? <em>冲突</em> : null}</button></div>;
+      return <div className="shortcut-row" key={item.id}><strong>{ui(item.label)}</strong><span>{ui(item.group)}</span><button className={`${recording === item.id ? "recording" : ""} ${conflict ? "conflict" : ""}`} title={ui("双击重新绑定")} onDoubleClick={() => setRecording(item.id)} onClick={() => recording === item.id && setRecording(null)}>{recording === item.id ? ui("请按下新快捷键…") : displayShortcut(shortcuts[item.id])}{conflict && recording !== item.id ? <em>{ui("冲突")}</em> : null}</button></div>;
     })}</div>
-    <footer><span>双击快捷键即可录入；Esc 取消。设置保存在本机，适用于所有项目。</span><button className="primary-action" onClick={onClose}>完成</button></footer>
+    <footer><span>{ui("双击快捷键即可录入；Esc 取消。设置保存在本机，适用于所有项目。")}</span><button className="primary-action" onClick={onClose}>{ui("完成")}</button></footer>
   </section></div>;
 }
 
@@ -4970,13 +5149,13 @@ function BlenderImportDialog({ busy, onClose, onImport }: { busy: boolean; onClo
   const modalRef = useModalFocus(close, busy);
   const valid = Number.isFinite(fps) && fps >= 1 && fps <= 240;
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={close}><section className="export-dialog" onMouseDown={event => event.stopPropagation()}>
-    <div className="dialog-heading"><div><FileVideo size={18} /><span>导入 Blender 动画</span></div><button className="icon-button" aria-label="关闭对话框" disabled={busy} onClick={close}><X size={17} /></button></div>
+    <div className="dialog-heading"><div><FileVideo size={18} /><span>{ui("导入 Blender 动画")}</span></div><button className="icon-button" aria-label={ui("关闭对话框")} disabled={busy} onClick={close}><X size={17} /></button></div>
     <div className="export-dialog-body">
-      <div className="export-field"><small>请选择一段 PNG 序列。动画将添加到当前场景末尾，透明背景会保留。</small></div>
-      <NumericSlider label="源帧率（fps）" value={fps} min={1} max={240} step={.001} disabled={busy} onChange={setFps} />
+      <div className="export-field"><small>{ui("请选择一段 PNG 序列。动画将添加到当前场景末尾，透明背景会保留。")}</small></div>
+      <NumericSlider label={ui("源帧率（fps）")} value={fps} min={1} max={240} step={.001} disabled={busy} onChange={setFps} />
       <div className="export-choice-row">{[24, 25, 30, 60].map(value => <button type="button" key={value} disabled={busy} className={fps === value ? "active" : ""} onClick={() => setFps(value)}>{value} fps</button>)}</div>
     </div>
-    <div className="dialog-actions"><button disabled={busy} onClick={close}>取消</button><button className="primary-action" disabled={busy || !valid} onClick={() => onImport(fps)}><FolderOpen size={15} />{busy ? "正在导入…" : "选择文件夹并导入"}</button></div>
+    <div className="dialog-actions"><button disabled={busy} onClick={close}>{ui("取消")}</button><button className="primary-action" disabled={busy || !valid} onClick={() => onImport(fps)}><FolderOpen size={15} />{busy ? ui("正在导入…") : ui("选择文件夹并导入")}</button></div>
   </section></div>;
 }
 
@@ -4994,20 +5173,20 @@ function ExportDialog({ sceneName, initial, onClose, onExport }: { sceneName: st
   };
   const modalRef = useModalFocus(onClose, false);
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><section className="export-dialog studio-export" onMouseDown={(event) => event.stopPropagation()}>
-    <div className="dialog-heading"><div><Video size={18} /><span title={sceneName}>导出 {sceneName}</span></div><button className="icon-button" aria-label="关闭对话框" onClick={onClose}><X size={17} /></button></div>
+    <div className="dialog-heading"><div><Video size={18} /><span title={sceneName}>{ui("导出") + " "}{sceneName}</span></div><button className="icon-button" aria-label={ui("关闭对话框")} onClick={onClose}><X size={17} /></button></div>
     <div className="export-dialog-body">
-      <label className="export-field"><span>格式</span><select value={options.format} onChange={(event) => {
+      <label className="export-field"><span>{ui("格式")}</span><select value={options.format} onChange={(event) => {
         const next = event.target.value as StudioExportOptions["format"];
         const supports = EXPORT_FORMATS.find((item) => item.id === next)?.supportsTransparency;
         setOptions((value) => ({ ...value, format: next, transparent: supports ? value.transparent : false }));
-      }}>{EXPORT_FORMATS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select><small>{format.detail}</small></label>
-      <label className="export-field"><span>画面尺寸</span><select value={resolution} onChange={(event) => chooseResolution(event.target.value)}>{RESOLUTION_PRESETS.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.width}×{item.height}</option>)}<option value="custom">自定义</option></select></label>
-      <div className="export-size-row"><label><span>宽度</span><input type="number" min="64" max="7680" step="2" aria-invalid={!validSize(options.width)} aria-describedby="export-size-hint" value={options.width || ""} onChange={(event) => { setResolution("custom"); setOptions((value) => ({ ...value, width: Number(event.target.value) })); }} /></label><span>×</span><label><span>高度</span><input type="number" min="64" max="7680" step="2" aria-invalid={!validSize(options.height)} aria-describedby="export-size-hint" value={options.height || ""} onChange={(event) => { setResolution("custom"); setOptions((value) => ({ ...value, height: Number(event.target.value) })); }} /></label></div>
-      <div className="export-size-hint" id="export-size-hint" role="status" data-invalid={invalid}>{invalid ? "宽高须为 64 至 7680 的偶数" : "宽高单位为像素"}</div>
-      <label className="export-field"><span>帧率</span><div className="export-choice-row">{[24, 30, 60].map((fps) => <button type="button" className={options.fps === fps ? "active" : ""} key={fps} onClick={() => setOptions((value) => ({ ...value, fps }))}>{fps} FPS</button>)}</div></label>
-      <label className={`export-transparent ${!format.supportsTransparency ? "disabled" : ""}`}><input type="checkbox" disabled={!format.supportsTransparency} checked={options.transparent} onChange={(event) => setOptions((value) => ({ ...value, transparent: event.target.checked }))} /><span><strong>透明背景</strong><small>{format.supportsTransparency ? "保留 Alpha 通道，方便在剪辑软件或 Blender 中合成" : "此格式不支持透明通道"}</small></span></label>
+      }}>{EXPORT_FORMATS.map((item) => <option key={item.id} value={item.id}>{ui(item.label)}</option>)}</select><small>{ui(format.detail)}</small></label>
+      <label className="export-field"><span>{ui("画面尺寸")}</span><select value={resolution} onChange={(event) => chooseResolution(event.target.value)}>{RESOLUTION_PRESETS.map((item) => <option key={item.id} value={item.id}>{ui(item.label)} · {item.width}×{item.height}</option>)}<option value="custom">{ui("自定义")}</option></select></label>
+      <div className="export-size-row"><label><span>{ui("宽度")}</span><input type="number" min="64" max="7680" step="2" aria-invalid={!validSize(options.width)} aria-describedby="export-size-hint" value={options.width || ""} onChange={(event) => { setResolution("custom"); setOptions((value) => ({ ...value, width: Number(event.target.value) })); }} /></label><span>×</span><label><span>{ui("高度")}</span><input type="number" min="64" max="7680" step="2" aria-invalid={!validSize(options.height)} aria-describedby="export-size-hint" value={options.height || ""} onChange={(event) => { setResolution("custom"); setOptions((value) => ({ ...value, height: Number(event.target.value) })); }} /></label></div>
+      <div className="export-size-hint" id="export-size-hint" role="status" data-invalid={invalid}>{invalid ? ui("宽高须为 64 至 7680 的偶数") : ui("宽高单位为像素")}</div>
+      <label className="export-field"><span>{ui("帧率")}</span><div className="export-choice-row">{[24, 30, 60].map((fps) => <button type="button" className={options.fps === fps ? "active" : ""} key={fps} onClick={() => setOptions((value) => ({ ...value, fps }))}>{fps} FPS</button>)}</div></label>
+      <label className={`export-transparent ${!format.supportsTransparency ? "disabled" : ""}`}><input type="checkbox" disabled={!format.supportsTransparency} checked={options.transparent} onChange={(event) => setOptions((value) => ({ ...value, transparent: event.target.checked }))} /><span><strong>{ui("透明背景")}</strong><small>{format.supportsTransparency ? ui("保留 Alpha 通道，方便在剪辑软件或 Blender 中合成") : ui("此格式不支持透明通道")}</small></span></label>
     </div>
-    <div className="dialog-actions"><button onClick={onClose}>取消</button><button className="primary-action" disabled={invalid} onClick={() => onExport(options)}><Video size={15} />开始导出</button></div>
+    <div className="dialog-actions"><button onClick={onClose}>{ui("取消")}</button><button className="primary-action" disabled={invalid} onClick={() => onExport(options)}><Video size={15} />{ui("开始导出")}</button></div>
   </section></div>;
 }
 
@@ -5030,9 +5209,9 @@ function TimelineContextMenu({ state, objects, onClose, onToggleVisibility, onOp
   const object = state.object || objects.find((item) => item.name === clip?.target);
   const effects = clip ? ANIMATION_PRESETS.filter((preset) => preset.role === clip.role) : [];
   if (state.kind === "object" && object) return <div className="timeline-menu-backdrop" onPointerDown={onClose} onContextMenu={event=>event.preventDefault()}>
-    <div className="object-context-menu" role="menu" aria-label="对象操作" style={{left:Math.max(4,Math.min(state.x,window.innerWidth-172)),top:Math.max(4,Math.min(state.y,window.innerHeight-76))}} onPointerDown={event=>event.stopPropagation()}>
-      <button role="menuitem" onClick={()=>{onClose();onToggleVisibility(object,object.visible===false);}}>{object.visible===false?<Eye size={14}/>:<EyeOff size={14}/>} {object.visible===false?"显示对象":"隐藏对象"}</button>
-      <button role="menuitem" onClick={()=>{onClose();onDeleteObject(object);}}><Trash2 size={14}/> 删除对象</button>
+    <div className="object-context-menu" role="menu" aria-label={ui("对象操作")} style={{left:Math.max(4,Math.min(state.x,window.innerWidth-172)),top:Math.max(4,Math.min(state.y,window.innerHeight-76))}} onPointerDown={event=>event.stopPropagation()}>
+      <button role="menuitem" onClick={()=>{onClose();onToggleVisibility(object,object.visible===false);}}>{object.visible===false?<Eye size={14}/>:<EyeOff size={14}/>} {object.visible===false?ui("显示对象"):ui("隐藏对象")}</button>
+      <button role="menuitem" onClick={()=>{onClose();onDeleteObject(object);}}><Trash2 size={14}/> {" " + ui("删除对象")}</button>
     </div>
   </div>;
   const left = Math.max(8, Math.min(state.x, window.innerWidth - 650));
@@ -5040,38 +5219,38 @@ function TimelineContextMenu({ state, objects, onClose, onToggleVisibility, onOp
   return <div className="timeline-menu-backdrop" onPointerDown={onClose} onContextMenu={(event) => event.preventDefault()}>
     <section className="timeline-context-menu" style={{ left, top }} onPointerDown={(event) => event.stopPropagation()}>
       {state.kind === "object" ? <>
-        <header><div><strong>{object?.ggbSourceLabel || object?.name || "对象"}</strong><span>{object?.type}</span></div><button aria-label="关闭对话框" onClick={onClose}><X size={14} /></button></header>
-        <p>{object?.visible === false ? "这个对象当前隐藏，但完整结构仍保留在时间轴中。" : "隐藏后画面中无法点到它，可随时从时间轴重新显示。"}</p>
-        {object && <button className="context-primary" onClick={() => onToggleVisibility(object, object.visible === false)}>{object.visible === false ? <Eye size={15} /> : <EyeOff size={15} />}<span><strong>{object.visible === false ? "显示对象" : "隐藏对象"}</strong><small>不删除对象、依赖或关键帧</small></span></button>}
+        <header><div><strong>{object?.ggbSourceLabel || object?.name || ui("对象")}</strong><span>{object?.type}</span></div><button aria-label={ui("关闭对话框")} onClick={onClose}><X size={14} /></button></header>
+        <p>{object?.visible === false ? ui("这个对象当前隐藏，但完整结构仍保留在时间轴中。") : ui("隐藏后画面中无法点到它，可随时从时间轴重新显示。")}</p>
+        {object && <button className="context-primary" onClick={() => onToggleVisibility(object, object.visible === false)}>{object.visible === false ? <Eye size={15} /> : <EyeOff size={15} />}<span><strong>{object.visible === false ? ui("显示对象") : ui("隐藏对象")}</strong><small>{ui("不删除对象、依赖或关键帧")}</small></span></button>}
       </> : state.kind === "hold" ? <>
-        <header><div><strong>对象保持显示</strong><span>{object?.name} · {state.time.toFixed(2)} 秒</span></div><button aria-label="关闭对话框" onClick={onClose}><X size={14} /></button></header>
-        <p>对象在这里已经完成进场，并持续留在画面中。</p>
-        {object && <button className="context-doc-button" onClick={() => onOpenDoc({ name: object.type, category: "object" })}><BookOpen size={14} />打开 {object.type} 配置文档与案例</button>}
-        <button className="context-primary" onClick={onAddExit}><Sparkles size={15} /><span><strong>添加退场动画</strong><small>从 {state.time.toFixed(2)} 秒开始，默认使用 1 秒 FadeOut</small></span></button>
+        <header><div><strong>{ui("对象保持显示")}</strong><span>{object?.name} · {state.time.toFixed(2)} {" " + ui("秒")}</span></div><button aria-label={ui("关闭对话框")} onClick={onClose}><X size={14} /></button></header>
+        <p>{ui("对象在这里已经完成进场，并持续留在画面中。")}</p>
+        {object && <button className="context-doc-button" onClick={() => onOpenDoc({ name: object.type, category: "object" })}><BookOpen size={14} />{ui("打开") + " "}{object.type} · {ui("配置文档与案例")}</button>}
+        <button className="context-primary" onClick={onAddExit}><Sparkles size={15} /><span><strong>{ui("添加退场动画")}</strong><small>{uiMessage("从 {time} 秒开始，默认使用 1 秒 FadeOut",{time:state.time.toFixed(2)})}</small></span></button>
       </> : <>
-        <header><div><strong>{clip?.label}</strong><span>{object?.name || clip?.target} · {clip?.duration.toFixed(2)} 秒</span></div><button aria-label="关闭对话框" onClick={onClose}><X size={14} /></button></header>
+        <header><div><strong>{clip?.label}</strong><span>{object?.name || clip?.target} · {clip?.duration.toFixed(2)} {" " + ui("秒")}</span></div><button aria-label={ui("关闭对话框")} onClick={onClose}><X size={14} /></button></header>
         <div className="context-columns">
           <div className="context-section">
-            <h4>动画效果</h4>
+            <h4>{ui("动画效果")}</h4>
             {effects.length ? <div className="effect-options">{effects.map((preset) => {
               const compatible = presetCompatible(preset, object);
-              return <button key={preset.name} className={clip?.label === preset.name ? "selected" : ""} disabled={!compatible} title={`${compatible ? preset.description : `不适用于 ${object?.type || "当前对象"}`} · 右键查看文档`} onClick={() => onChooseAnimation(preset)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onOpenDoc({ name: preset.name, category: "animation" }); }}>
-                <span className={`effect-demo ${preset.role}`}><i /></span><span><strong>{preset.zh}</strong><small>{preset.name}</small><em>{compatible ? preset.description : `与 ${object?.type} 不兼容`}</em></span>
+              return <button key={preset.name} className={clip?.label === preset.name ? "selected" : ""} disabled={!compatible} title={`${compatible ? ui(preset.description) : `不适用于 ${object?.type || "当前对象"}`} · 右键查看文档`} onClick={() => onChooseAnimation(preset)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onOpenDoc({ name: preset.name, category: "animation" }); }}>
+                <span className={`effect-demo ${preset.role}`}><i /></span><span><strong>{ui(preset.zh)}</strong><small>{preset.name}</small><em>{compatible ? ui(preset.description) : `与 ${object?.type} 不兼容`}</em></span>
               </button>;
-            })}</div> : <div className="context-empty">这个普通动作暂时不能直接替换为进场或退场效果。</div>}
+            })}</div> : <div className="context-empty">{ui("这个普通动作暂时不能直接替换为进场或退场效果。")}</div>}
           </div>
           <div className="context-section rate-section">
-            <h4>速度曲线</h4>
-            {clip && <button className="context-doc-button" onClick={() => onOpenDoc({ name: clip.label, category: "animation" })}><BookOpen size={13} />打开 {clip.label} 配置文档</button>}
-            <div className="rate-options">{RATE_PRESETS.map((rate) => <button key={rate.name} className={clip?.rateFunc === rate.name ? "selected" : ""} title={`${rate.description} · 右键查看说明`} onClick={() => onChooseRate(rate)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onOpenDoc({ name: rate.name, category: "rate" }); }}><svg viewBox="0 0 64 32"><path d={rate.curve} /></svg><span><strong>{rate.zh}</strong><small>{rate.name}</small></span></button>)}</div>
+            <h4>{ui("速度曲线")}</h4>
+            {clip && <button className="context-doc-button" onClick={() => onOpenDoc({ name: clip.label, category: "animation" })}><BookOpen size={13} />{ui("打开") + " "}{clip.label} · {ui("配置文档")}</button>}
+            <div className="rate-options">{RATE_PRESETS.map((rate) => <button key={rate.name} className={clip?.rateFunc === rate.name ? "selected" : ""} title={`${ui(rate.description)}`} onClick={() => onChooseRate(rate)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onOpenDoc({ name: rate.name, category: "rate" }); }}><svg viewBox="0 0 64 32"><path d={rate.curve} /></svg><span><strong>{ui(rate.zh)}</strong><small>{rate.name}</small></span></button>)}</div>
             <div className="custom-rate">
-              <div><strong>自定义贝塞尔曲线</strong><span>拖动两个控制参数</span></div>
+              <div><strong>{ui("自定义贝塞尔曲线")}</strong><span>{ui("拖动两个控制参数")}</span></div>
               <svg viewBox="0 0 64 32"><path d={`M0 32 C21 ${32 - control1 * 32} 43 ${32 - control2 * 32} 64 0`} /></svg>
-              <label>起步<input type="range" min="-1" max="2" step="0.05" value={control1} onChange={(event) => setControl1(Number(event.target.value))} /><em>{control1.toFixed(2)}</em></label>
-              <label>收尾<input type="range" min="-1" max="2" step="0.05" value={control2} onChange={(event) => setControl2(Number(event.target.value))} /><em>{control2.toFixed(2)}</em></label>
-              <button onClick={() => onChooseCustomRate(`bezier([0.0, ${control1.toFixed(2)}, ${control2.toFixed(2)}, 1.0])`)}>应用自定义曲线</button>
+              <label>{ui("起步")}<input type="range" min="-1" max="2" step="0.05" value={control1} onChange={(event) => setControl1(Number(event.target.value))} /><em>{control1.toFixed(2)}</em></label>
+              <label>{ui("收尾")}<input type="range" min="-1" max="2" step="0.05" value={control2} onChange={(event) => setControl2(Number(event.target.value))} /><em>{control2.toFixed(2)}</em></label>
+              <button onClick={() => onChooseCustomRate(`bezier([0.0, ${control1.toFixed(2)}, ${control2.toFixed(2)}, 1.0])`)}>{ui("应用自定义曲线")}</button>
             </div>
-            <button className="delete-animation-button" onClick={onDelete}><Trash2 size={13} />{clip?.role === "exit" ? "删除退场并持续显示" : "删除这个动画片段"}</button>
+            <button className="delete-animation-button" onClick={onDelete}><Trash2 size={13} />{clip?.role === "exit" ? ui("删除退场并持续显示") : ui("删除这个动画片段")}</button>
           </div>
         </div>
       </>}
@@ -5124,12 +5303,12 @@ function LiveLibraryExample({ example, onApply }: { example: LibraryExample; onA
     video.play().catch(() => {});
   };
   return <article className="live-doc-example" ref={cardRef}>
-    <header><div><span>{example.category}</span><h3>{example.title}</h3><p>{example.summary}</p></div><button onClick={() => onApply(example)}>应用到当前项目</button></header>
+    <header><div><span>{example.category}</span><h3>{example.title}</h3><p>{example.summary}</p></div><button onClick={() => onApply(example)}>{ui("应用到当前项目")}</button></header>
     <div className="live-example-grid">
-      <div className="live-example-video">{url ? <video ref={videoRef} src={url} autoPlay muted loop playsInline controls onTimeUpdate={updateActiveLine} /> : <div className="live-example-loading"><span className="preview-glyph loading"><Play size={17} /></span><strong>{status}</strong><small>案例按顺序生成，不占用项目渲染目录</small></div>}<em>{status}</em></div>
+      <div className="live-example-video">{url ? <video ref={videoRef} src={url} autoPlay muted loop playsInline controls onTimeUpdate={updateActiveLine} /> : <div className="live-example-loading"><span className="preview-glyph loading"><Play size={17} /></span><strong>{ui(status)}</strong><small>{ui("案例按顺序生成，不占用项目渲染目录")}</small></div>}<em>{ui(status)}</em></div>
       <pre className="live-example-code">{lines.map((line, index) => <button key={`${index}-${line}`} className={activeLine === index ? "active" : ""} onClick={() => seekFromCode(index)}><i>{index + 1}</i><code>{line || " "}</code></button>)}</pre>
     </div>
-    <footer><span>点击代码行跳转画面 · 拖动视频自动高亮代码</span><button onClick={() => navigator.clipboard.writeText(example.code)}><Copy size={13} />复制案例</button></footer>
+    <footer><span>{ui("点击代码行跳转画面 · 拖动视频自动高亮代码")}</span><button onClick={() => navigator.clipboard.writeText(example.code)}><Copy size={13} />{ui("复制案例")}</button></footer>
   </article>;
 }
 
@@ -5138,18 +5317,18 @@ function AnimationLibraryDialog({ catalog, apis, onClose, onOpenDoc, onApply }: 
   const sourceItems = apis.length ? apis : catalog.map((item) => ({ ...item, kind: "动画", bases: [], signature: "", parameters: [], methods: [], complexity: 1 }));
   const filtered = sourceItems.filter((item) => {
     const known = ANIMATION_PRESETS.find((preset) => preset.name === item.name);
-    return `${item.name} ${item.module} ${item.kind} ${known?.zh || chineseApiName(item.name)}`.toLowerCase().includes(search.trim().toLowerCase());
+    return `${item.name} ${item.module} ${item.kind} ${ui(known?.zh || chineseApiName(item.name))}`.toLowerCase().includes(search.trim().toLowerCase());
   });
   const modalRef = useModalFocus(onClose, false);
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><section className="animation-library-dialog live-doc-library" onMouseDown={(event) => event.stopPropagation()}>
-    <header><div><BookOpen size={17} /><div><strong>ManimGL 中文活文档</strong><span>滚动阅读 · 案例进入画面后自动生成并循环播放</span></div></div><button aria-label="关闭对话框" onClick={onClose}><X size={15} /></button></header>
-    <label className="animation-library-search"><Search size={15} /><input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索中文名称、类名或模块…" /></label>
-    <div className="animation-library-summary"><span>按类建立专属案例森林 · {sourceItems.length} 个本机源码类</span><em>案例数量根据源码复杂度动态分配；视频退出软件时自动清除。</em></div>
+    <header><div><BookOpen size={17} /><div><strong>{ui("ManimGL 中文活文档")}</strong><span>{ui("滚动阅读 · 案例进入画面后自动生成并循环播放")}</span></div></div><button aria-label={ui("关闭对话框")} onClick={onClose}><X size={15} /></button></header>
+    <label className="animation-library-search"><Search size={15} /><input autoFocus value={search} onChange={(event) => setSearch(event.target.value)} placeholder={ui("搜索中文名称、类名或模块…")} /></label>
+    <div className="animation-library-summary"><span>{ui("按类建立专属案例森林 ·")} {sourceItems.length} {ui("个本机源码类")}</span><em>{ui("案例数量根据源码复杂度动态分配；视频退出软件时自动清除。")}</em></div>
     <div className="live-doc-body">
-      {!search.trim() && <><section className="live-doc-intro"><small>MANIMGL 中文指南</small><h1>从画面理解代码</h1><p>这不是预先录好的视频。每个案例都由你电脑里的 ManimGL 现场生成，因此画面与实际项目使用的版本保持一致。</p></section>{LIBRARY_EXAMPLES.map((example) => <LiveLibraryExample key={example.id} example={example} onApply={onApply} />)}</>}
-      <section className="native-api-index"><header><div><small>完整索引</small><h2>对象、动画、摄像机与场景源码类</h2></div><span>{filtered.length} / {sourceItems.length}</span></header><div className="animation-library-list">{filtered.map((item) => {
+      {!search.trim() && <><section className="live-doc-intro"><small>{ui("MANIMGL 中文指南")}</small><h1>{ui("从画面理解代码")}</h1><p>{ui("这不是预先录好的视频。每个案例都由你电脑里的 ManimGL 现场生成，因此画面与实际项目使用的版本保持一致。")}</p></section>{LIBRARY_EXAMPLES.map((example) => <LiveLibraryExample key={example.id} example={example} onApply={onApply} />)}</>}
+      <section className="native-api-index"><header><div><small>{ui("完整索引")}</small><h2>{ui("对象、动画、摄像机与场景源码类")}</h2></div><span>{filtered.length} / {sourceItems.length}</span></header><div className="animation-library-list">{filtered.map((item) => {
       const known = ANIMATION_PRESETS.find((preset) => preset.name === item.name);
-      return <article key={`${item.kind}-${item.name}`} title="双击或右键打开专属案例森林" onDoubleClick={() => onOpenDoc(item)} onContextMenu={(event) => { event.preventDefault(); onOpenDoc(item); }}><span className={`effect-demo ${known?.role || "action"}`}><i /></span><div><strong>{known?.zh || chineseApiName(item.name)}</strong><small>{item.name} · {item.kind}</small><p>{known?.description || `源码复杂度 ${item.complexity}/10，将按所属家族打开专属案例与相近类型区别。`}</p></div><em>{item.module}</em></article>;
+      return <article key={`${item.kind}-${item.name}`} title={ui("双击或右键打开专属案例森林")} onDoubleClick={() => onOpenDoc(item)} onContextMenu={(event) => { event.preventDefault(); onOpenDoc(item); }}><span className={`effect-demo ${known?.role || "action"}`}><i /></span><div><strong>{ui(known?.zh || chineseApiName(item.name))}</strong><small>{item.name} · {ui(item.kind)}</small><p>{known?.description ? ui(known.description) : `${ui("源码复杂度")} ${item.complexity}/10`}</p></div><em>{item.module}</em></article>;
     })}</div></section></div>
   </section></div>;
 }
@@ -5169,15 +5348,15 @@ function ConfigDocumentationDialog({ state, api, related, onNavigate, onClose, o
   const shownParameters = doc.parameters.length ? doc.parameters : sourceParameters;
   const modalRef = useModalFocus(onClose, false);
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><section className="config-doc-dialog" onMouseDown={(event) => event.stopPropagation()}>
-    <header><div><BookOpen size={18} /><div><strong>{doc.zh}</strong><span>{state.name} · {state.category === "object" ? "对象配置" : state.category === "animation" ? "动画配置" : "速度曲线"}</span></div></div><button aria-label="关闭对话框" onClick={onClose}><X size={15} /></button></header>
+    <header><div><BookOpen size={18} /><div><strong>{ui(doc.zh)}</strong><span>{state.name} · {state.category === "object" ? ui("对象配置") : state.category === "animation" ? ui("动画配置") : ui("速度曲线")}</span></div></div><button aria-label={ui("关闭对话框")} onClick={onClose}><X size={15} /></button></header>
     <div className="config-doc-body">
-      <section className="doc-intro"><h3>{doc.zh} <small>{state.name}</small></h3><p>{doc.summary}</p><div className="doc-tags"><span>本机 ManimGL</span><span>{api ? `${api.module}.py 源码` : "中文解析"}</span><span>{liveExamples.length} 个专属案例</span>{api && <span>复杂度 {api.complexity}/10</span>}</div></section>
-      {related.length > 1 && <nav className="doc-family-tabs" aria-label="相近类型">{related.map((item) => <button key={`${item.kind}-${item.name}`} className={item.name === state.name ? "active" : ""} onClick={() => onNavigate(item)}><strong>{chineseApiName(item.name)}</strong><small>{item.name}</small></button>)}</nav>}
-      <section className="doc-family-differences"><h4>相近类型与区别</h4><ul>{(FAMILY_DIFFERENCES[family] || FAMILY_DIFFERENCES.core).map((difference) => <li key={difference}>{difference}</li>)}</ul></section>
-      {api && <section className="doc-source-capabilities"><h4>源码能力概览</h4><div><span>继承</span><code>{api.bases.join(" → ") || "object"}</code></div><div><span>构造签名</span><code>{api.signature || "使用父类构造参数"}</code></div><div><span>公开方法</span><p>{api.methods.length ? api.methods.join(" · ") : "主要能力来自父类继承"}</p></div></section>}
-      <section><h4>参数说明</h4>{shownParameters.length ? <div className="doc-parameter-table"><header><span>参数</span><span>类型／格式</span><span>作用</span></header>{shownParameters.map(([name, type, description]) => <div key={name}><code>{name}</code><span>{type}</span><p>{description}</p></div>)}</div> : <p className="doc-placeholder">此类主要使用父类参数，请结合源码能力和下方案例理解。</p>}</section>
-      <section><h4>素材与代码案例</h4><div className="doc-examples">{doc.examples.map((example) => <article key={example.title}><header><strong>{example.title}</strong><button onClick={() => navigator.clipboard.writeText(example.code)}><Copy size={13} />复制代码</button></header><pre>{example.code}</pre><p>{example.note}</p></article>)}</div></section>
-      <section className="config-live-examples"><h4>{state.name} 专属案例森林</h4><p className="doc-placeholder">案例数量根据源码复杂度和所属家族决定。滚动到案例后自动生成；点击代码跳转画面，拖动视频会高亮对应代码。</p>{liveExamples.map((example) => <LiveLibraryExample key={`${state.name}-${example.id}`} example={example} onApply={(item) => { onClose(); onApply(item); }} />)}</section>
+      <section className="doc-intro"><h3>{ui(doc.zh)} <small>{state.name}</small></h3><p>{doc.summary}</p><div className="doc-tags"><span>{ui("本机 ManimGL")}</span><span>{api ? `${api.module}${ui(".py 源码")}` : ui("中文解析")}</span><span>{liveExamples.length} {ui("个专属案例")}</span>{api && <span>{ui("复杂度")} {api.complexity}/10</span>}</div></section>
+      {related.length > 1 && <nav className="doc-family-tabs" aria-label={ui("相近类型")}>{related.map((item) => <button key={`${item.kind}-${item.name}`} className={item.name === state.name ? "active" : ""} onClick={() => onNavigate(item)}><strong>{ui(chineseApiName(item.name))}</strong><small>{item.name}</small></button>)}</nav>}
+      <section className="doc-family-differences"><h4>{ui("相近类型与区别")}</h4><ul>{(FAMILY_DIFFERENCES[family] || FAMILY_DIFFERENCES.core).map((difference) => <li key={difference}>{difference}</li>)}</ul></section>
+      {api && <section className="doc-source-capabilities"><h4>{ui("源码能力概览")}</h4><div><span>{ui("继承")}</span><code>{api.bases.join(" → ") || "object"}</code></div><div><span>{ui("构造签名")}</span><code>{api.signature || ui("使用父类构造参数")}</code></div><div><span>{ui("公开方法")}</span><p>{api.methods.length ? api.methods.join(" · ") : ui("主要能力来自父类继承")}</p></div></section>}
+      <section><h4>{ui("参数说明")}</h4>{shownParameters.length ? <div className="doc-parameter-table"><header><span>{ui("参数")}</span><span>{ui("类型／格式")}</span><span>{ui("作用")}</span></header>{shownParameters.map(([name, type, description]) => <div key={name}><code>{name}</code><span>{type}</span><p>{description}</p></div>)}</div> : <p className="doc-placeholder">{ui("此类主要使用父类参数，请结合源码能力和下方案例理解。")}</p>}</section>
+      <section><h4>{ui("素材与代码案例")}</h4><div className="doc-examples">{doc.examples.map((example) => <article key={example.title}><header><strong>{example.title}</strong><button onClick={() => navigator.clipboard.writeText(example.code)}><Copy size={13} />{ui("复制代码")}</button></header><pre>{example.code}</pre><p>{example.note}</p></article>)}</div></section>
+      <section className="config-live-examples"><h4>{state.name} {ui("专属案例森林")}</h4><p className="doc-placeholder">{ui("案例数量根据源码复杂度和所属家族决定。滚动到案例后自动生成；点击代码跳转画面，拖动视频会高亮对应代码。")}</p>{liveExamples.map((example) => <LiveLibraryExample key={`${state.name}-${example.id}`} example={example} onApply={(item) => { onClose(); onApply(item); }} />)}</section>
     </div>
   </section></div>;
 }
@@ -5195,14 +5374,14 @@ function TimelineTimeInput({ value, duration, disabled, onCommit }: { value: num
       if (Math.abs(bounded - value) > 1e-7) onCommit(bounded);
     }
   }
-  return <input type="number" aria-label="当前时间（秒）" min="0" max={duration} step="0.05" disabled={disabled} value={draft ?? value.toFixed(2)} onFocus={() => { edited.current = false; setDraft(value.toFixed(2)); }} onChange={(event) => { edited.current = true; setDraft(event.target.value); }} onBlur={commit} onKeyDown={(event) => {
+  return <input type="number" aria-label={ui("当前时间（秒）")} min="0" max={duration} step="0.05" disabled={disabled} value={draft ?? value.toFixed(2)} onFocus={() => { edited.current = false; setDraft(value.toFixed(2)); }} onChange={(event) => { edited.current = true; setDraft(event.target.value); }} onBlur={commit} onKeyDown={(event) => {
     if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); commit(); event.currentTarget.blur(); }
     else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); edited.current = false; setDraft(null); event.currentTarget.blur(); }
   }} />;
 }
 
-function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveCharacterEvent, onCharacterMenu, onDragActiveChange, open, height, onResizeStart, onToggle, objects, clips, duration, playhead, setPlayhead, setVisualPlayhead, selected, onSelect, onDeleteTrack, onRevealCode, cameraKeys, objectKeys, onRecordCamera, onApplyCamera, onMoveCameraKey, onDeleteCameraKey, onChangeCameraRate, onMoveObjectKey, onDeleteObjectKey, onChangeObjectKey, onOpenCatalog, onOpenDoc, onPreviewClip, onPreviewTrim, onMoveClip, onTrimClip, onResizeClip, onContextRequest, isPlaying, isRunning, exporting, onPlayPause, onRestart, onStop, onExport }: {
-  audioProject: string; audioScene: string;
+function TimelinePanel({ community, audioProject, audioScene, characterEvents = [], onMoveCharacterEvent, onCharacterMenu, onDragActiveChange, open, height, onResizeStart, onToggle, objects, clips, duration, playhead, setPlayhead, setVisualPlayhead, selected, onSelect, onDeleteTrack, onRevealCode, cameraKeys, objectKeys, onRecordCamera, onApplyCamera, onMoveCameraKey, onDeleteCameraKey, onChangeCameraRate, onMoveObjectKey, onDeleteObjectKey, onChangeObjectKey, onOpenCatalog, onOpenDoc, onPreviewClip, onPreviewTrim, onMoveClip, onTrimClip, onResizeClip, onContextRequest, isPlaying, isRunning, exporting, onPlayPause, onRestart, onStop, onExport }: {
+  community: boolean; audioProject: string; audioScene: string;
   open: boolean;
   height: number;
   onResizeStart: (event: React.PointerEvent) => void;
@@ -5347,7 +5526,7 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
       if (Math.abs(pointerEvent.clientX - originX) >= 4) suppressClipClickRef.current = true;
       const rawDelta = ((pointerEvent.clientX - originX) / laneWidth) * duration;
       const delta = Math.round(rawDelta / .05) * .05;
-      const bounded = mode === "move" ? clampTimelineClipMove(clips, clip, delta) : mode === "resize" ? Math.max(.1 - clip.duration, delta) : Math.max(-clip.delay, Math.min(clip.duration - .1, delta));
+      const bounded = mode === "move" ? (community ? Math.max(-clip.delay, delta) : clampTimelineClipMove(clips, clip, delta)) : mode === "resize" ? Math.max(.1 - clip.duration, delta) : Math.max(-clip.delay, Math.min(clip.duration - .1, delta));
       setClipGesture({ id: clip.id, mode, delta: bounded });
       setVisualPlayhead(mode === "resize" ? clip.start + clip.duration + bounded : clip.start + bounded);
       scheduleDragPreview(() => {
@@ -5362,7 +5541,7 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
       const rawDelta = ((pointerEvent.clientX - originX) / laneWidth) * duration;
       const delta = Math.round(rawDelta / .05) * .05;
       if (!suppressClipClickRef.current) { setClipGesture(null); return; }
-      if (mode === "move") onMoveClip(clip, clampTimelineClipMove(clips, clip, delta));
+      if (mode === "move") onMoveClip(clip, community ? Math.max(-clip.delay, delta) : clampTimelineClipMove(clips, clip, delta));
       else if (mode === "trim-start") onTrimClip(clip, Math.max(-clip.delay, Math.min(clip.duration - .1, delta)));
       else onResizeClip(clip, Math.max(.1, clip.duration + delta));
       setClipGesture(null);
@@ -5482,11 +5661,14 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
     });
   }
   function renderTimelineClip(clip: TimelineClip) {
-    const gesture = clipGesture?.id === clip.id ? clipGesture : null;
+    const gesture = clipGesture && (clipGesture.id === clip.id ||
+      (community && !!clip.callLine && clips.find(item=>item.id === clipGesture.id)?.callLine === clip.callLine))
+      ? clipGesture : null;
+    const actionHint = community ? ui("拖动时会调整同一条 self.play 中的全部动画") : ui("· 点击定位代码");
     const shownStart = clip.start + (gesture?.mode === "move" || gesture?.mode === "trim-start" ? gesture.delta : 0);
     const shownDuration = Math.max(.1, clip.duration + (gesture?.mode === "resize" ? gesture.delta : gesture?.mode === "trim-start" ? -gesture.delta : 0));
     const roleLabel = clip.role === "enter" ? "入场" : clip.role === "exit" ? "退场" : "动作";
-    return <button draggable={false} onDragStart={(event) => event.preventDefault()} className={`timeline-clip ${clip.kind} ${clip.role} ${gesture ? "dragging" : ""}`} key={clip.id} style={{ left: `${(shownStart / duration) * 100}%`, width: `${Math.max(3, (shownDuration / duration) * 100)}%` }} title={`${roleLabel}：${clip.label} · ${shownDuration.toFixed(2)}s · ${clip.rateFunc} · 点击定位代码`} onClick={(event) => { event.stopPropagation(); if (suppressClipClickRef.current) { suppressClipClickRef.current = false; return; } onSelect(clip.target); onRevealCode(clip.sourceLine, clip.target); }} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContextRequest({ x: event.clientX, y: event.clientY, kind: "clip", clip, object: objects.find((item) => item.name === clip.target), time: clip.start }); }}><i className="clip-trim-start" title="拖动左边缘：改变开始位置与持续时间" onPointerDown={(event) => beginClipGesture(event, clip, "trim-start")} /><span className="clip-drag-body" title="拖动整个片段（保持时长不变）" onPointerDown={(event) => beginClipGesture(event, clip, "move")}><b>{roleLabel}</b><em> · {sceneAnimationLabel(clip.label)}</em></span><i className="clip-resize" title="拖动右边缘：改变结束位置与持续时间" onPointerDown={(event) => beginClipGesture(event, clip, "resize")} /></button>;
+    return <button draggable={false} onDragStart={(event) => event.preventDefault()} className={`timeline-clip ${clip.kind} ${clip.role} ${gesture ? "dragging" : ""}`} key={clip.id} style={{ left: `${(shownStart / duration) * 100}%`, width: `${Math.max(3, (shownDuration / duration) * 100)}%` }} title={`${roleLabel}：${clip.label} · ${shownDuration.toFixed(2)}s · ${clip.rateFunc}${" " + actionHint}`} onClick={(event) => { event.stopPropagation(); if (suppressClipClickRef.current) { suppressClipClickRef.current = false; return; } onSelect(clip.target); onRevealCode(clip.sourceLine, clip.target); }} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContextRequest({ x: event.clientX, y: event.clientY, kind: "clip", clip, object: objects.find((item) => item.name === clip.target), time: clip.start }); }}><i className="clip-trim-start" title={ui("拖动左边缘：改变开始位置与持续时间")} onPointerDown={(event) => beginClipGesture(event, clip, "trim-start")} /><span className="clip-drag-body" title={ui("拖动整个片段（保持时长不变）")} onPointerDown={(event) => beginClipGesture(event, clip, "move")}><b>{roleLabel}</b><em> · {sceneAnimationLabel(clip.label)}</em></span><i className="clip-resize" title={ui("拖动右边缘：改变结束位置与持续时间")} onPointerDown={(event) => beginClipGesture(event, clip, "resize")} /></button>;
   }
   function renderObjectSegments(target: string, keys: ObjectTransformKeyframe[]) {
     const ordered = [...keys].sort((left, right) => left.time - right.time);
@@ -5501,7 +5683,7 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
         event.stopPropagation();
         void window.studio.openFloatingMenu({ kind: "object-segment", x: event.clientX, y: event.clientY, target, id: key.id, fromTime: previous.time, time: key.time, motionPath: key.motionPath || "linear", edgeDirection: key.edgeDirection || "shortest", transition: key.transition || "smooth", canUseEdge });
       };
-      return <button key={`segment-${target}-${previous.id}-${key.id}`} className={`transform-segment ${path}`} style={{ left: `${(start / duration) * 100}%`, width: `${Math.max(.2, ((end - start) / duration) * 100)}%` }} title={`${previous.time.toFixed(2)} → ${key.time.toFixed(2)} 秒 · ${path === "edge" ? "沿边缘" : "直线移动"} · 点击设置这段运动`} aria-label={`${target} 从 ${previous.time.toFixed(2)} 到 ${key.time.toFixed(2)} 秒的运动区段`} onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }} onClick={open} onContextMenu={open} />;
+      return <button key={`segment-${target}-${previous.id}-${key.id}`} className={`transform-segment ${path}`} style={{ left: `${(start / duration) * 100}%`, width: `${Math.max(.2, ((end - start) / duration) * 100)}%` }} title={`${previous.time.toFixed(2)} → ${key.time.toFixed(2)}${" " + ui("秒 ·") + " "}${path === "edge" ? "沿边缘" : "直线移动"} · 点击设置这段运动`} aria-label={`${target} 从 ${previous.time.toFixed(2)} 到 ${key.time.toFixed(2)} 秒的运动区段`} onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }} onClick={open} onContextMenu={open} />;
     });
   }
   function openCameraKeyMenu(event: React.MouseEvent, key: CameraKeyframe) {
@@ -5523,32 +5705,32 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
     event.stopPropagation();
     onDeleteTrack(selected);
   }}>
-    {open && <div className="panel-resize-handle" title="拖动调整时间线高度" onPointerDown={onResizeStart} />}
-    {!open && <button className="timeline-bar" onClick={onToggle}><span><Clock3 size={14} />时间线</span><span>{playhead.toFixed(1)}s / {duration.toFixed(1)}s</span><ChevronDown size={15} /></button>}
+    {open && <div className="panel-resize-handle" title={ui("拖动调整时间线高度")} onPointerDown={onResizeStart} />}
+    {!open && <button className="timeline-bar" onClick={onToggle}><span><Clock3 size={14} />{ui("时间线")}</span><span>{playhead.toFixed(1)}s / {duration.toFixed(1)}s</span><ChevronDown size={15} /></button>}
     {open && <div className="timeline-workbench blender-timeline" onWheel={zoomTimeline}>
       <div className="timeline-toolbar blender-timeline-header">
         <div className="timeline-header-left">
-        {objects.some((object) => object.name === selected && object.annotationType === "character") && <button className="record-camera compact" onClick={() => selected && onCharacterMenu?.(selected, playhead)}>表情与动作 · {playhead.toFixed(2)}s</button>}
-          <button className="timeline-editor-type" title="收起时间线" onClick={onToggle}><Clock3 size={14} /><span>时间线</span><ChevronDown size={12} /></button>
-          <button className="animation-library-button compact" title="ManimGL 中文案例库" onClick={onOpenCatalog}><BookOpen size={14} /><span>中文库</span></button>
-          <button className="record-camera compact" title="在播放头位置添加摄影机关键帧" onClick={onRecordCamera}><KeyRound size={14} /><span>添加机位</span></button>
-          <button className="apply-camera compact" title="根据摄影机关键帧重新生成运镜" disabled={cameraKeys.length < 2} onClick={onApplyCamera}>生成运镜</button>
+        {!community && objects.some((object) => object.name === selected && object.annotationType === "character") && <button className="record-camera compact" onClick={() => selected && onCharacterMenu?.(selected, playhead)}>表情与动作 · {playhead.toFixed(2)}s</button>}
+          <button className="timeline-editor-type" title={ui("收起时间线")} onClick={onToggle}><Clock3 size={14} /><span>{ui("时间线")}</span><ChevronDown size={12} /></button>
+          {!community && <><button className="animation-library-button compact" title={ui("ManimGL 中文案例库")} onClick={onOpenCatalog}><BookOpen size={14} /><span>{ui("中文库")}</span></button>
+          <button className="record-camera compact" title={ui("在播放头位置添加摄影机关键帧")} onClick={onRecordCamera}><KeyRound size={14} /><span>{ui("添加机位")}</span></button>
+          <button className="apply-camera compact" title={ui("根据摄影机关键帧重新生成运镜")} disabled={cameraKeys.length < 2} onClick={onApplyCamera}>{ui("生成运镜")}</button></>}
         </div>
-        <div className="timeline-playback" aria-label="播放控制">
-          <button title="跳到开始" disabled={exporting} onClick={() => setPlayhead(0)}><ChevronsLeft size={15} /></button>
-          <button title="后退一帧" disabled={exporting} onClick={() => setPlayhead(Math.max(0, playhead - frameStep))}><ChevronLeft size={16} /></button>
-          <button className={`timeline-play-toggle ${isPlaying ? "active" : ""}`} title={isPlaying ? "暂停 · 空格" : "播放 · 空格"} disabled={exporting} onClick={onPlayPause}>{isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
-          <button title="前进一帧" disabled={exporting} onClick={() => setPlayhead(Math.min(duration, playhead + frameStep))}><ChevronRight size={16} /></button>
-          <button title="跳到结束" disabled={exporting} onClick={() => setPlayhead(duration)}><ChevronsRight size={15} /></button>
+        <div className="timeline-playback" aria-label={ui("播放控制")}>
+          <button title={ui("跳到开始")} disabled={exporting} onClick={() => setPlayhead(0)}><ChevronsLeft size={15} /></button>
+          <button title={ui("后退一帧")} disabled={exporting} onClick={() => setPlayhead(Math.max(0, playhead - frameStep))}><ChevronLeft size={16} /></button>
+          <button className={`timeline-play-toggle ${isPlaying ? "active" : ""}`} title={isPlaying ? ui("暂停 · 空格") : ui("播放 · 空格")} disabled={exporting} onClick={onPlayPause}>{isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
+          <button title={ui("前进一帧")} disabled={exporting} onClick={() => setPlayhead(Math.min(duration, playhead + frameStep))}><ChevronRight size={16} /></button>
+          <button title={ui("跳到结束")} disabled={exporting} onClick={() => setPlayhead(duration)}><ChevronsRight size={15} /></button>
         </div>
         <div className="timeline-header-right">
-          <label className="timeline-time-field" title="当前时间（秒）"><span>时间</span><TimelineTimeInput value={playhead} duration={duration} disabled={exporting} onCommit={setPlayhead} /></label>
-          <span className="timeline-range-field"><i>起始</i><b>0.00</b></span>
-          <span className="timeline-range-field"><i>结束</i><b>{duration.toFixed(2)}</b></span>
-          <button className="timeline-fit" title={`显示整段时间轴；${IS_MAC ? "⌘" : "Ctrl"} + 滚轮以鼠标位置放大`} onClick={()=>{setTimelineZoom(1);if(timelineScrollRef.current)timelineScrollRef.current.scrollLeft=0;}}>全览 · {Math.round(timelineZoom * 100)}%</button>
-          <button title="从当前时间重新生成预览" disabled={!isRunning || exporting} onClick={onRestart}><RefreshCw size={14} /></button>
-          <button className="timeline-stop" disabled={!isRunning && !exporting} title={exporting ? "停止导出" : "停止预览"} onClick={onStop}><CircleStop size={15} /></button>
-          <button className="timeline-export" disabled={exporting} title={`导出视频 · ${displayShortcut(IS_MAC ? "Cmd+Shift+E" : "Ctrl+Shift+E")}`} onClick={onExport}><Video size={15} /><span>导出</span></button>
+          <label className="timeline-time-field" title={ui("当前时间（秒）")}><span>{ui("时间")}</span><TimelineTimeInput value={playhead} duration={duration} disabled={exporting} onCommit={setPlayhead} /></label>
+          <span className="timeline-range-field"><i>{ui("起始")}</i><b>0.00</b></span>
+          <span className="timeline-range-field"><i>{ui("结束")}</i><b>{duration.toFixed(2)}</b></span>
+          <button className="timeline-fit" title={`${ui("显示整段时间轴；")}${IS_MAC ? "⌘" : "Ctrl"}${" " + ui("+ 滚轮以鼠标位置放大")}`} onClick={()=>{setTimelineZoom(1);if(timelineScrollRef.current)timelineScrollRef.current.scrollLeft=0;}}>{ui("全览 ·") + " "}{Math.round(timelineZoom * 100)}%</button>
+          <button title={ui("从当前时间重新生成预览")} disabled={!isRunning || exporting} onClick={onRestart}><RefreshCw size={14} /></button>
+          <button className="timeline-stop" disabled={!isRunning && !exporting} title={exporting ? ui("停止导出") : ui("停止预览")} onClick={onStop}><CircleStop size={15} /></button>
+          <button className="timeline-export" disabled={exporting} title={`${ui("导出视频 ·") + " "}${displayShortcut(IS_MAC ? "Cmd+Shift+E" : "Ctrl+Shift+E")}`} onClick={onExport}><Video size={15} /><span>{ui("导出")}</span></button>
         </div>
       </div>
       <div className="timeline-scroll" ref={timelineScrollRef}>
@@ -5564,7 +5746,7 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
           const ggbChildren = objects.filter((object) => object.ggbGroup === track.name);
           return <div className={`timeline-track-group ${selected === track.name ? "selected" : ""}`} key={track.name}>
             <div className={`timeline-track timeline-base-track ${selected === track.name ? "selected" : ""}`}>
-              <button data-object-name={track.name} className={`track-label ${expanded ? "expanded" : ""} ${track.parent ? "attached-track" : ""}`} onClick={() => { onSelect(track.name); if (track.name !== "摄像机") { const object = objects.find((item) => item.name === track.name); if (object) onRevealCode(object.line, object.name); } }} onContextMenu={(event) => { if (track.name === "摄像机") return; event.preventDefault(); event.stopPropagation(); const object = objects.find((item) => item.name === track.name); if (object) onContextRequest({ x: event.clientX, y: event.clientY, kind: "object", object, time: playhead }); }} title={track.name === "摄像机" ? "摄像机轨道；按 I 记录当前机位" : track.parent ? `跟随 ${track.parent}；点击定位代码；Delete 删除整条对象轨道` : "点击选中；按 I 记录全部变换；Delete 删除整个对象"}><span className="track-disclosure-hit" onClick={(event) => { event.stopPropagation(); toggleTrack(track.name); }}><ChevronRight className="track-disclosure" size={10} /></span>{track.visible === false ? <EyeOff size={12} /> : <Box size={12} />}<span title={`${track.name} · ${track.type}`}>{track.label || track.ggbSourceLabel || sceneObjectLabel(track.name,track.type)}</span><em>{track.parent ? `↳ ${sceneObjectLabel(track.parent,"Object")}` : sceneTypeLabel(track.type)}</em></button>
+              <button data-object-name={track.name} className={`track-label ${expanded ? "expanded" : ""} ${track.parent ? "attached-track" : ""}`} onClick={() => { onSelect(track.name); if (track.name !== "摄像机") { const object = objects.find((item) => item.name === track.name); if (object) onRevealCode(object.line, object.name); } }} onContextMenu={(event) => { if (track.name === "摄像机") return; event.preventDefault(); event.stopPropagation(); const object = objects.find((item) => item.name === track.name); if (object) onContextRequest({ x: event.clientX, y: event.clientY, kind: "object", object, time: playhead }); }} title={track.name === "摄像机" ? ui("摄像机轨道；按 I 记录当前机位") : track.parent ? `${ui("跟随") + " "}${track.parent}；点击定位代码；Delete 删除整条对象轨道` : ui("点击选中；按 I 记录全部变换；Delete 删除整个对象")}><span className="track-disclosure-hit" onClick={(event) => { event.stopPropagation(); toggleTrack(track.name); }}><ChevronRight className="track-disclosure" size={10} /></span>{track.visible === false ? <EyeOff size={12} /> : <Box size={12} />}<span title={`${track.name} · ${track.type}`}>{track.name==="摄像机"?ui("摄像机"):track.label || track.ggbSourceLabel || sceneObjectLabel(track.name,track.type)}</span><em>{track.parent ? `↳ ${sceneObjectLabel(track.parent,"Object")}` : sceneTypeLabel(track.type)}</em></button>
               <div className="track-lane" onPointerDown={beginTimelineScrub} onContextMenu={(event) => {
                 if (track.name === "摄像机") return;
                 event.preventDefault();
@@ -5580,17 +5762,17 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
               }}>
                 {track.name !== "摄像机" && (() => {
                   const lifetime = objectLifetime(track.name);
-                  return lifetime && lifetime.end > lifetime.start && <div className={`object-hold ${lifetime.hasExit ? "closed" : "infinite"}`} style={{ left: `${(lifetime.start / duration) * 100}%`, width: `${Math.max(1, ((lifetime.end - lifetime.start) / duration) * 100)}%` }} title={lifetime.hasExit ? "对象保持显示；长度由进场结束和退场开始自动决定" : "没有退场动画，对象将持续显示"}><span>存在</span>{!lifetime.hasExit && <em>持续显示</em>}</div>;
+                  return lifetime && lifetime.end > lifetime.start && <div className={`object-hold ${lifetime.hasExit ? "closed" : "infinite"}`} style={{ left: `${(lifetime.start / duration) * 100}%`, width: `${Math.max(1, ((lifetime.end - lifetime.start) / duration) * 100)}%` }} title={lifetime.hasExit ? ui("对象保持显示；长度由进场结束和退场开始自动决定") : ui("没有退场动画，对象将持续显示")}><span>{ui("存在")}</span>{!lifetime.hasExit && <em>{ui("持续显示")}</em>}</div>;
                 })()}
                 {baseClips.map(renderTimelineClip)}
                 {track.name === "摄像机" && cameraKeys.map((key) => {
                   const shownTime = cameraGesture?.id === key.id ? cameraGesture.time : key.time;
-                  return <button className={`camera-key ${cameraGesture?.id === key.id ? "dragging" : ""}`} key={key.id} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)} 秒 · ${RATE_PRESETS.find((rate) => rate.name === key.rateFunc)?.zh || key.rateFunc}`} aria-label={`${shownTime.toFixed(2)} 秒摄影机关键帧`} onPointerDown={(event) => beginCameraGesture(event, key)} onKeyDown={(event) => { if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); onDeleteCameraKey(key.id); } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); onMoveCameraKey(key.id, key.time + (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? .5 : .05)); } }} onContextMenu={(event) => openCameraKeyMenu(event, key)} />;
+                  return <button className={`camera-key ${cameraGesture?.id === key.id ? "dragging" : ""}`} key={key.id} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)}${" " + ui("秒 ·") + " "}${RATE_PRESETS.find((rate) => rate.name === key.rateFunc)?.zh || key.rateFunc}`} aria-label={`${shownTime.toFixed(2)} 秒摄影机关键帧`} onPointerDown={(event) => beginCameraGesture(event, key)} onKeyDown={(event) => { if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); onDeleteCameraKey(key.id); } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); onMoveCameraKey(key.id, key.time + (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? .5 : .05)); } }} onContextMenu={(event) => openCameraKeyMenu(event, key)} />;
                 })}
                 {track.name !== "摄像机" && renderObjectSegments(track.name, transformKeys)}
                 {track.name !== "摄像机" && transformKeys.map((key) => {
                   const shownTime = objectKeyGesture?.target === track.name && objectKeyGesture.id === key.id ? objectKeyGesture.time : key.time;
-                  return <button className={`transform-key summary ${objectKeyGesture?.id === key.id ? "dragging" : ""}`} key={key.id} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)} 秒 · 全部变换（位置、旋转、缩放）`} aria-label={`${shownTime.toFixed(2)} 秒 ${track.name} 全部变换关键帧`} onPointerDown={(event) => beginObjectKeyGesture(event, track.name, key)} onKeyDown={(event) => { if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); onDeleteObjectKey(track.name, key.id); } }} onContextMenu={(event) => openObjectKeyMenu(event, track.name, key)} />;
+                  return <button className={`transform-key summary ${objectKeyGesture?.id === key.id ? "dragging" : ""}`} key={key.id} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)} 秒 · 全部变换（位置、旋转、缩放）`} aria-label={`${shownTime.toFixed(2)}${" " + ui("秒") + " "}${track.name}${" " + ui("全部变换关键帧")}`} onPointerDown={(event) => beginObjectKeyGesture(event, track.name, key)} onKeyDown={(event) => { if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); onDeleteObjectKey(track.name, key.id); } }} onContextMenu={(event) => openObjectKeyMenu(event, track.name, key)} />;
                 })}
               </div>
             </div>
@@ -5600,36 +5782,36 @@ function TimelinePanel({ audioProject, audioScene, characterEvents = [], onMoveC
                 <button className="track-label transform-track-label" title={`${child.ggbSourceLabel || child.name} · ${child.type} · 点击选择；右键切换显隐；Delete 仅删除这个子对象`} onClick={() => { onSelect(child.name); onRevealCode(child.line, child.name); }} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContextRequest({ x: event.clientX, y: event.clientY, kind: "object", object: child, time: playhead }); }}><span className="action-branch">↳</span>{child.visible === false ? <EyeOff size={13} /> : <Dot size={13} />}<span>{child.ggbSourceLabel || child.name}</span><em>{child.type.replace(/^GeoGebra\s+/, "")}</em></button>
                 <div className="track-lane transform-lane" onPointerDown={beginTimelineScrub}>{renderObjectSegments(child.name, childKeys)}{childKeys.map((key) => {
                   const shownTime = objectKeyGesture?.target === child.name && objectKeyGesture.id === key.id ? objectKeyGesture.time : key.time;
-                  return <button className={`transform-key summary ${objectKeyGesture?.target === child.name && objectKeyGesture.id === key.id ? "dragging" : ""}`} key={`${child.name}-${key.id}`} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)} 秒 · ${child.ggbSourceLabel || child.name} 全部变换`} onPointerDown={(event) => beginObjectKeyGesture(event, child.name, key)} onContextMenu={(event) => openObjectKeyMenu(event, child.name, key)} />;
+                  return <button className={`transform-key summary ${objectKeyGesture?.target === child.name && objectKeyGesture.id === key.id ? "dragging" : ""}`} key={`${child.name}-${key.id}`} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)}${" " + ui("秒 ·") + " "}${child.ggbSourceLabel || child.name}${" " + ui("全部变换")}`} onPointerDown={(event) => beginObjectKeyGesture(event, child.name, key)} onContextMenu={(event) => openObjectKeyMenu(event, child.name, key)} />;
                 })}</div>
               </div>;
             })}            {track.name !== "摄像机" && expanded && (["位置", "旋转", "缩放"] as const).map((channel) => <div className="timeline-track timeline-transform-track" key={`${track.name}-${channel}`}>
               <button className="track-label transform-track-label" onClick={() => onSelect(track.name)}><span className="action-branch">↳</span><span>{channel}</span><em>{channel === "位置" ? "Location" : channel === "旋转" ? "Rotation" : "Scale"}</em></button>
               <div className="track-lane transform-lane" onPointerDown={beginTimelineScrub}>{transformKeys.map((key) => {
                 const shownTime = objectKeyGesture?.target === track.name && objectKeyGesture.id === key.id ? objectKeyGesture.time : key.time;
-                return <button className={`transform-key channel ${objectKeyGesture?.id === key.id ? "dragging" : ""}`} key={`${channel}-${key.id}`} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)} 秒 · ${channel}`} onPointerDown={(event) => beginObjectKeyGesture(event, track.name, key)} onContextMenu={(event) => openObjectKeyMenu(event, track.name, key)} />;
+                return <button className={`transform-key channel ${objectKeyGesture?.id === key.id ? "dragging" : ""}`} key={`${channel}-${key.id}`} style={{ left: `${(shownTime / duration) * 100}%` }} title={`${shownTime.toFixed(2)}${" " + ui("秒 ·") + " "}${channel}`} onPointerDown={(event) => beginObjectKeyGesture(event, track.name, key)} onContextMenu={(event) => openObjectKeyMenu(event, track.name, key)} />;
               })}</div>
             </div>)}
             {track.annotationType === "character" && <div className="timeline-track timeline-action-track character-expression-track">
-              <div className="track-label action-track-label"><span className="action-branch">↳</span><span>表情</span></div>
+              <div className="track-label action-track-label"><span className="action-branch">↳</span><span>{ui("表情")}</span></div>
               <div className="track-lane action-lane" onPointerDown={beginTimelineScrub} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); onCharacterMenu?.(track.name, Math.max(0, Math.min(duration, (event.clientX - rect.left) / rect.width * duration)), event.clientX, event.clientY); }}>
                 {trackClips.filter((clip) => clip.characterExpression).map(renderTimelineClip)}
               </div>
             </div>}
             {track.annotationType === "character" && <div className="timeline-track timeline-action-track character-action-track">
-              <div className="track-label action-track-label"><span className="action-branch">↳</span><span>角色动作</span></div>
+              <div className="track-label action-track-label"><span className="action-branch">↳</span><span>{ui("角色动作")}</span></div>
               <div className="track-lane action-lane" onPointerDown={beginTimelineScrub} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); onCharacterMenu?.(track.name, Math.max(0, Math.min(duration, (event.clientX - rect.left) / rect.width * duration)), event.clientX, event.clientY); }}>
                 {trackClips.filter((clip) => clip.characterAction).map(renderTimelineClip)}
               </div>
             </div>}
             {actionClips.map((clip, index) => <div className={`timeline-track timeline-action-track ${selected === track.name ? "selected" : ""}`} key={`action-row-${clip.id}`}>
-              <button className="track-label action-track-label" title={`动作层 ${index + 1}：${clip.label} · 点击定位代码`} onClick={() => { onSelect(track.name); onRevealCode(clip.sourceLine, clip.target); }}><span className="action-branch">↳</span><span title={clip.label}>{sceneAnimationLabel(clip.label)}</span><em>动作 {index + 1}</em></button>
+              <button className="track-label action-track-label" title={`${ui("动作层") + " "}${index + 1}：${clip.label}${" " + ui("· 点击定位代码")}`} onClick={() => { onSelect(track.name); onRevealCode(clip.sourceLine, clip.target); }}><span className="action-branch">↳</span><span title={clip.label}>{sceneAnimationLabel(clip.label)}</span><em>{ui("动作") + " "}{index + 1}</em></button>
               <div className="track-lane action-lane" onPointerDown={beginTimelineScrub}>{renderTimelineClip(clip)}</div>
             </div>)}
           </div>;
         })}
         <AudioTrack project={audioProject} scene={audioScene} time={playhead} duration={duration} playing={isPlaying} disabled={exporting} />
-        <div ref={playheadElementRef} className="timeline-playhead" role="slider" aria-label="时间线播放头" onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); const object = objects.find((item) => item.name === selected); if (object?.annotationType === "character") onCharacterMenu?.(object.name, playhead, event.clientX, event.clientY); else if (object) onContextRequest({ x: event.clientX, y: event.clientY, kind: "object", object, time: playhead }); }} aria-valuemin={0} aria-valuemax={duration} aria-valuenow={playhead} tabIndex={0} style={{ left: `calc(150px + (100% - 150px) * var(--playhead-progress, ${Math.min(1, playhead / duration)}))` }} onPointerDown={beginTimelineScrub} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setPlayhead(Math.max(0, Math.min(duration, playhead + (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? .5 : .05)))); } else if (event.key === "Home") { event.preventDefault(); setPlayhead(0); } else if (event.key === "End") { event.preventDefault(); setPlayhead(duration); } }} />
+        <div ref={playheadElementRef} className="timeline-playhead" role="slider" aria-label={ui("时间线播放头")} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); const object = objects.find((item) => item.name === selected); if (object?.annotationType === "character") onCharacterMenu?.(object.name, playhead, event.clientX, event.clientY); else if (object) onContextRequest({ x: event.clientX, y: event.clientY, kind: "object", object, time: playhead }); }} aria-valuemin={0} aria-valuemax={duration} aria-valuenow={playhead} tabIndex={0} style={{ left: `calc(150px + (100% - 150px) * var(--playhead-progress, ${Math.min(1, playhead / duration)}))` }} onPointerDown={beginTimelineScrub} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setPlayhead(Math.max(0, Math.min(duration, playhead + (event.key === "ArrowLeft" ? -1 : 1) * (event.shiftKey ? .5 : .05)))); } else if (event.key === "Home") { event.preventDefault(); setPlayhead(0); } else if (event.key === "End") { event.preventDefault(); setPlayhead(duration); } }} />
           </div>
         </div>
       </div>
@@ -5661,8 +5843,8 @@ function ProjectSourceMenu({value, disabled, onChange, label="项目来源", opt
       buttons[event.key==="Home"?0:event.key==="End"?buttons.length-1:(index+(event.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length]?.focus();
     }
   }}>
-    <button ref={trigger} type="button" className="project-source-trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={toggle} onKeyDown={event=>{if(!open && ["ArrowDown","ArrowUp"].includes(event.key)){event.preventDefault();toggle()}}}>{options.find(option=>option.value===value)?.label}<ChevronDown size={12}/></button>
-    {open && createPortal(<div ref={menu} className="project-source-options" style={{position:"fixed",...position}} role="listbox" aria-label={label}>{options.map(option=><button type="button" key={option.value} role="option" aria-selected={value===option.value} data-value={option.value} onClick={()=>{onChange(option.value);setOpen(false);trigger.current?.focus();}}>{option.label}{value===option.value && <Check size={12}/>}</button>)}</div>,document.body)}
+    <button ref={trigger} type="button" className="project-source-trigger" aria-label={ui(label)} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={toggle} onKeyDown={event=>{if(!open && ["ArrowDown","ArrowUp"].includes(event.key)){event.preventDefault();toggle()}}}>{options.find(option=>option.value===value)?.label}<ChevronDown size={12}/></button>
+    {open && createPortal(<div ref={menu} className="project-source-options" style={{position:"fixed",...position}} role="listbox" aria-label={ui(label)}>{options.map(option=><button type="button" key={option.value} role="option" aria-selected={value===option.value} data-value={option.value} onClick={()=>{onChange(option.value);setOpen(false);trigger.current?.focus();}}>{option.label}{value===option.value && <Check size={12}/>}</button>)}</div>,document.body)}
   </div>;
 }
 
@@ -5700,20 +5882,20 @@ function ProjectNameDialog({ state, busy, onClose, onSubmit, onImported, onProje
   }
   const modalRef = useModalFocus(close, busy || importBusy);
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={close}><div className={`project-name-dialog ${state.mode === "create" ? "project-create-dialog" : ""}`} onMouseDown={(event) => event.stopPropagation()}>
-    <div className="dialog-heading"><div><FolderPlus size={18} /><span>{state.mode === "folder" ? "新建文件夹" : state.mode === "renameFolder" ? "重命名文件夹" : state.mode === "create" ? "新建项目" : "重命名项目"}</span></div><button className="icon-button" aria-label="关闭对话框" disabled={busy || importBusy} onClick={close}><X size={17} /></button></div>
-    {window.studioStore && state.mode==="create" && <div className="project-source-field"><span>项目来源</span>
+    <div className="dialog-heading"><div><FolderPlus size={18} /><span>{state.mode === "folder" ? ui("新建文件夹") : state.mode === "renameFolder" ? ui("重命名文件夹") : state.mode === "create" ? ui("新建项目") : ui("重命名项目")}</span></div><button className="icon-button" aria-label={ui("关闭对话框")} disabled={busy || importBusy} onClick={close}><X size={17} /></button></div>
+    {window.studioStore && state.mode==="create" && <div className="project-source-field"><span>{ui("项目来源")}</span>
       <button className="cancel-button" disabled={busy||importBusy} onClick={async()=>{
        setImportBusy(true);setError("");
        try{const result=await window.studio.importSource();if(result.ok&&result.name)await onImported(result.name,result.data);else if(!result.canceled)setError(result.message);}
        catch{setError("无法导入，请检查源文件。");}finally{setImportBusy(false);}
-      }}>从本机导入 .py</button></div>}
-    {!window.studioStore && state.mode === "create" && <div className="project-source-field"><span>项目来源</span><ProjectSourceMenu value={source} disabled={busy || importBusy} onChange={value => { setSource(value); if (value === "3b1b") setVisited(true); }} /></div>}
+      }}>{ui("从本机导入 .py")}</button></div>}
+    {!window.studioStore && state.mode === "create" && <div className="project-source-field"><span>{ui("项目来源")}</span><ProjectSourceMenu value={source} disabled={busy || importBusy} onChange={value => { setSource(value); if (value === "3b1b") setVisited(true); }} /></div>}
     <div className="project-blank-form" hidden={source !== "blank"}>
     {state.mode === "create" && source === "blank" && <SceneStarter value={starter} disabled={busy} change={chooseStarter}/>}
-    <label className="project-name-field">{state.mode === "folder" ? "文件夹名称" : "项目名称"}<input autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) submit(); }} placeholder="例如：毛球定理" /></label>
+    <label className="project-name-field">{state.mode === "folder" ? ui("文件夹名称") : ui("项目名称")}<input autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) submit(); }} placeholder={ui("例如：毛球定理")} /></label>
 
     <div role="alert" className="starter-error" title={error}>{error}</div>
-    <div className="dialog-actions"><button className="cancel-button" disabled={busy || importBusy} onClick={close}>取消</button><button className="save-button" disabled={busy || !name.trim()} onClick={submit}>{busy ? "处理中…" : state.mode === "create" ? "创建并打开" : "保存名称"}</button></div>
+    <div className="dialog-actions"><button className="cancel-button" disabled={busy || importBusy} onClick={close}>{ui("取消")}</button><button className="save-button" disabled={busy || !name.trim()} onClick={submit}>{busy ? ui("处理中…") : state.mode === "create" ? ui("创建并打开") : ui("保存名称")}</button></div>
     </div>
     {visited && <div className="project-import-form" hidden={source !== "3b1b"}><ThreeBlueOneBrownImportDialog embedded onClose={close} onImported={onImported} onProjectsChanged={onProjectsChanged} onBusyChange={setImportBusy} /></div>}
   </div></div>;
@@ -5750,14 +5932,14 @@ function ThreeBlueOneBrownImportDialog({ onClose, onImported, onProjectsChanged,
     setStatus((current) => current.includes("整理") ? "本机 AI 已完成中文说明和推荐顺序升级。" : current);
   }), []);
 
-  async function analyzeProject(nextProject: string, nextEntry: string, nextYear = year) {
+  async function analyzeProject(nextProject: string, nextEntry: string, nextYear = year, useAI=false) {
     if (!nextYear || !nextProject || !nextEntry) return setAnalysis(null);
-    setAnalyzing(true); setStatus("正在用内置规则整理场景用途和推荐顺序…");
-    const result = await window.studio.inspect3b1bProject(nextYear, nextProject, nextEntry);
+    setAnalyzing(true); setStatus(useAI?"正在按项目源码整理场景用途…":"正在用内置规则整理场景用途和推荐顺序…");
+    const result = await window.studio.inspect3b1bProject(nextYear, nextProject, nextEntry, useAI);
     setAnalyzing(false);
     if (!result.ok || !result.analysis) { setAnalysis(null); setError(result.message); return; }
     setAnalysis(result.analysis);
-    setStatus(`临时整理完成：${result.analysis.summary} 本机 AI 可用时将自动升级说明。`);
+    setStatus(result.analysis.summary);
   }
 
   async function scanRepository() {
@@ -5772,7 +5954,7 @@ function ThreeBlueOneBrownImportDialog({ onClose, onImported, onProjectsChanged,
     const nextEntry = result.selectedEntry && result.sourceFiles?.includes(result.selectedEntry) ? result.selectedEntry : result.sourceFiles?.[0] || "";
     setEntry(nextEntry);
     if (result.selectedProject) setProjectName(`${result.selectedProject.replace(/[-_]+/g, " ")} ${nextYear.replace(/^_/, "")}`);
-    setStatus(result.selectedProject ? "已识别视频目录，正在整理内容。" : "请选择年份和视频目录。");
+    setStatus(result.snapshot ? "当前使用本地目录快照。下载源码仍需联网。" : result.selectedProject ? "已识别视频目录，正在整理内容。" : "请选择年份和视频目录。");
     if (result.selectedProject && nextEntry) void analyzeProject(result.selectedProject, nextEntry, nextYear);
   }
 
@@ -5825,12 +6007,12 @@ function ThreeBlueOneBrownImportDialog({ onClose, onImported, onProjectsChanged,
 
   const modalRef = useModalFocus(onClose, busy);
   return <div ref={embedded ? undefined : modalRef} className={embedded ? "import-embedded" : "modal-backdrop"} onMouseDown={embedded || busy ? undefined : onClose}><section className="import-3b1b-dialog" onMouseDown={(event) => event.stopPropagation()}>
-    {!embedded && <div className="dialog-heading"><div><BookOpen size={18} /><span>3Blue1Brown 官方项目库</span></div><button className="icon-button" disabled={busy} aria-label="关闭对话框" onClick={onClose}><X size={17} /></button></div>}
+    {!embedded && <div className="dialog-heading"><div><BookOpen size={18} /><span>3Blue1Brown 官方项目库</span></div><button className="icon-button" disabled={busy} aria-label={ui("关闭对话框")} onClick={onClose}><X size={17} /></button></div>}
     {!importedName ? <div className="import-3b1b-body">
       <label>GitHub 链接<div className="import-url-row"><input autoFocus value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://github.com/3b1b/videos" /><button disabled={busy} onClick={scanRepository}>{busy ? "扫描中…" : "扫描仓库"}</button></div></label>
       {years.length > 0 && <div className="import-choice-grid">
         <div className="import-field"><span>年份</span><ProjectSourceMenu label="年份" value={year} disabled={busy} onChange={chooseYear} options={years.map(item=>({value:item,label:item.replace(/^_/, "")}))} /></div>
-        <label>搜索项目<div className="library-search"><Search size={14} /><input value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} placeholder="线性代数、Fourier、sphere…" /></div></label>
+        <label>{ui("搜索项目")}<div className="library-search"><Search size={14} /><input value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} placeholder="线性代数、Fourier、sphere…" /></div></label>
       </div>}
       {years.length > 0 && <div className="library-project-grid">{visibleProjects.map((item) => <button className={project === item ? "selected" : ""} disabled={busy} key={item} onClick={() => void chooseProject(item)}><strong>{item.replace(/[-_]+/g, " ")}</strong><small>{year.replace(/^_/, "")} · 按需下载</small></button>)}</div>}
       {sourceFiles.length > 0 && <>
@@ -5838,9 +6020,9 @@ function ThreeBlueOneBrownImportDialog({ onClose, onImported, onProjectsChanged,
         <label>本机项目名称<input value={projectName} maxLength={80} onChange={(event) => setProjectName(event.target.value)} /></label>
       </>}
       {analysis && <section className="library-analysis">
-        <header><div><strong>{analysis.title}</strong><span>{analysis.summary}</span></div><em>{analysis.analyzer === "ai" ? "AI 已整理" : "规则临时分类"}</em></header>
+        <header><div><strong>{analysis.title}</strong><span>{analysis.summary}</span></div><button type="button" className="text-button lesson-ai" title="将当前公开仓库的入口源码交给已配置的动画助手" disabled={busy || analyzing} onClick={()=>void analyzeProject(project,entry,year,true)}>{analyzing?"整理中…":analysis.analyzer==="ai"?"重新整理":"AI 整理"}</button></header>
         <div className="library-scene-list">{analysis.scenes.map((scene, index) => <article key={scene.name} className={`scene-${scene.category}`}>
-          <b>{index + 1}</b><div><strong>{scene.title}</strong><code>{scene.name}</code><p>{scene.summary}</p></div><aside><span>{scene.categoryLabel}</span><small>推荐度 {scene.importance}</small></aside>
+          <b>{index + 1}</b><div><strong>{scene.title}</strong><code>{ui(scene.name)}</code><p>{scene.summary}</p></div><aside><span>{scene.categoryLabel}</span><small>推荐度 {scene.importance}</small></aside>
         </article>)}</div>
         <footer>列表为推荐浏览顺序；导入后保留作者源代码，只调整场景显示顺序。</footer>
       </section>}
@@ -5858,8 +6040,8 @@ function ThreeBlueOneBrownImportDialog({ onClose, onImported, onProjectsChanged,
         <button disabled={busy} onClick={() => resolveAgain(false)}>重新搜索</button>
         <button className="placeholder-button" disabled={busy} onClick={() => resolveAgain(true)}>使用占位素材并继续</button>
       </> : <>
-        <button className="cancel-button" disabled={busy} onClick={onClose}>取消</button>
-        <button className="save-button" disabled={busy || analyzing || !year || !project || !entry || !analysis} onClick={importNow}>{busy ? "处理中…" : analyzing ? "正在整理…" : "导入并打开"}</button>
+        <button className="cancel-button" disabled={busy} onClick={onClose}>{ui("取消")}</button>
+        <button className="save-button" disabled={busy || analyzing || !year || !project || !entry || !analysis} onClick={importNow}>{busy ? ui("处理中…") : analyzing ? "正在整理…" : "导入并打开"}</button>
       </>}
     </div>
   </section></div>;
@@ -5889,11 +6071,11 @@ function DependencyStopDialog({ projectName, missing, onClose, onReady, onMissin
   }
   const modalRef = useModalFocus(onClose, busy);
   return <div ref={modalRef} className="modal-backdrop"><section className="import-3b1b-dialog dependency-runtime-dialog">
-    <div className="dialog-heading"><div><CircleStop size={18} /><span>缺少项目依赖</span></div><button className="icon-button" disabled={busy} aria-label="关闭对话框" onClick={onClose}><X size={17} /></button></div>
+    <div className="dialog-heading"><div><CircleStop size={18} /><span>缺少项目依赖</span></div><button className="icon-button" disabled={busy} aria-label={ui("关闭对话框")} onClick={onClose}><X size={17} /></button></div>
     <div className="import-3b1b-body dependency-stop">
       <strong>预览没有继续启动</strong><p>{message}</p>
       <div className="dependency-list">{missing.map((item) => <div key={`${item.kind}-${item.name}`}><span>{item.kind === "pi-creature" ? "角色 SVG" : "素材"}</span><code>{item.name}</code></div>)}</div>
-      <small>软件会先重查当前视频目录、`3b1b/videos`、旧版 `3b1b/manim` 公开分支和官方公开网址；找不到时不会自动伪造素材。</small>
+      <small>软件会检查项目目录和官方公开素材。选择使用占位图后，缺失内容会以临时图形代替。</small>
     </div>
     <div className="dialog-actions"><button disabled={busy} onClick={() => resolve(false)}>重新搜索</button><button className="placeholder-button" disabled={busy} onClick={() => resolve(true)}>使用占位素材并继续</button></div>
   </section></div>;
@@ -5902,8 +6084,8 @@ function DependencyStopDialog({ projectName, missing, onClose, onReady, onMissin
 function ConfirmDialog({ title, message, busy, onClose, onConfirm }: { title: string; message: string; busy: boolean; onClose: () => void; onConfirm: () => void }) {
   const modalRef = useModalFocus(onClose, busy);
   return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><div className="confirm-dialog" onMouseDown={(event) => event.stopPropagation()}>
-    <div className="dialog-heading"><div><Trash2 size={18} /><span>{title}</span></div><button className="icon-button" aria-label="关闭对话框" onClick={onClose}><X size={17} /></button></div>
-    <p>{message}</p><div className="dialog-actions"><button className="cancel-button" onClick={onClose}>取消</button><button className="danger-button" disabled={busy} onClick={onConfirm}>{busy ? "处理中…" : "移入回收站"}</button></div>
+    <div className="dialog-heading"><div><Trash2 size={18} /><span>{title}</span></div><button className="icon-button" aria-label={ui("关闭对话框")} onClick={onClose}><X size={17} /></button></div>
+    <p>{message}</p><div className="dialog-actions"><button className="cancel-button" onClick={onClose}>{ui("取消")}</button><button className="danger-button" disabled={busy} onClick={onConfirm}>{busy ? ui("处理中…") : ui("移入回收站")}</button></div>
   </div></div>;
 }
 
@@ -5918,7 +6100,7 @@ function ProjectThumbnail({ thumbnail, kind, error }: { thumbnail?: string | nul
 }
 
 function EmptyProjects({ text, searching }: { text: string; searching: boolean }) {
-  return <div className="empty-projects" role="status">{searching ? <Search size={24} /> : <img src="./manim-v2.png" width={42} height={42} alt="" />}<strong>{text}</strong><span>{searching ? "试试其他关键词，或在搜索框按 Esc 清除。" : "你的项目文件始终保存在本机。"}</span></div>;
+  return <div className="empty-projects" role="status">{searching ? <Search size={24} /> : <img src="./manim-v2.png" width={42} height={42} alt="" />}<strong>{ui(text)}</strong><span>{searching ? ui("试试其他关键词，或在搜索框按 Esc 清除。") : ui("你的项目文件始终保存在本机。")}</span></div>;
 }
 
 function navigateProjectGrid(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -5945,24 +6127,24 @@ function ReviewDialog({ proposal, hunks, choices, setChoices, busy, message, onA
   const chooseAll = (choice: DiffChoice) => setChoices(Object.fromEntries(hunks.map((hunk) => [hunk.id, choice])));
   const modalRef = useModalFocus(undefined, busy);
   return <div ref={modalRef} className="modal-backdrop review-backdrop"><div className="review-dialog">
-    <div className="dialog-heading"><div><Sparkles size={18} /><span>审阅 AI 修改</span><small>{hunks.length} 处变更</small></div><button className="icon-button" onClick={onReject}><X size={17} /></button></div>
-    <div className="review-summary"><Bot size={17} /><span>{proposal.input}</span><div><button onClick={() => chooseAll("mine")}>全部保留我的</button><button onClick={() => chooseAll("ai")}>全部接受 AI</button></div></div>
-    <div className="diff-overview"><div className="diff-column-labels"><span>当前代码</span><span>AI 提案</span></div><DiffEditor height="calc(100% - 30px)" beforeMount={monaco=>monaco.editor.defineTheme("studio-review",{base:"vs-dark",inherit:true,rules:[],colors:{"editor.background":"#202020","diffEditor.insertedTextBackground":"#3b665033","diffEditor.removedTextBackground":"#75454a33","diffEditor.insertedLineBackground":"#28433755","diffEditor.removedLineBackground":"#4d2f3355","diffEditor.diagonalFill":"#292929"}})} language="python" original={proposal.baseContent} modified={proposal.proposedContent} theme="studio-review" options={{ readOnly: true, renderSideBySide: true, minimap: { enabled: false }, fontSize: 12, lineHeight: 19, scrollBeyondLastLine: false }} /></div>
+    <div className="dialog-heading"><div><Sparkles size={18} /><span>{ui("审阅 AI 修改")}</span><small>{hunks.length} {" " + ui("处变更")}</small></div><button className="icon-button" onClick={onReject}><X size={17} /></button></div>
+    <div className="review-summary"><Bot size={17} /><span>{proposal.input}</span><div><button onClick={() => chooseAll("mine")}>{ui("全部保留我的")}</button><button onClick={() => chooseAll("ai")}>{ui("全部接受 AI")}</button></div></div>
+    <div className="diff-overview"><div className="diff-column-labels"><span>{ui("当前代码")}</span><span>{ui("AI 提案")}</span></div><DiffEditor height="calc(100% - 30px)" beforeMount={monaco=>monaco.editor.defineTheme("studio-review",{base:"vs-dark",inherit:true,rules:[],colors:{"editor.background":"#202020","diffEditor.insertedTextBackground":"#3b665033","diffEditor.removedTextBackground":"#75454a33","diffEditor.insertedLineBackground":"#28433755","diffEditor.removedLineBackground":"#4d2f3355","diffEditor.diagonalFill":"#292929"}})} language="python" original={proposal.baseContent} modified={proposal.proposedContent} theme="studio-review" options={{ readOnly: true, renderSideBySide: true, minimap: { enabled: false }, fontSize: 12, lineHeight: 19, scrollBeyondLastLine: false }} /></div>
     <div className="hunk-list">
-      {hunks.length === 0 && <div className="no-diff">AI 没有改变代码，你的文件保持原样。</div>}
+      {hunks.length === 0 && <div className="no-diff">{ui("AI 没有改变代码，你的文件保持原样。")}</div>}
       {hunks.map((hunk, index) => <section className={`hunk-card ${choices[hunk.id]}`} key={hunk.id}>
-        <header><span>修改 {index + 1} · 原第 {hunk.oldStart + 1} 行</span><div><button className={choices[hunk.id] === "mine" ? "selected mine" : ""} onClick={() => setChoices({ ...choices, [hunk.id]: "mine" })}>保留我的</button><button className={choices[hunk.id] === "ai" ? "selected ai" : ""} onClick={() => setChoices({ ...choices, [hunk.id]: "ai" })}>接受 AI</button></div></header>
-        <p className="hunk-counts">删除 {hunk.oldLines.length} 行 · 新增 {hunk.newLines.length} 行</p>
+        <header><span>{ui("修改") + " "}{index + 1} · {uiMessage("原第 {count} 行",{count:hunk.oldStart+1})}</span><div><button className={choices[hunk.id] === "mine" ? "selected mine" : ""} onClick={() => setChoices({ ...choices, [hunk.id]: "mine" })}>{ui("保留我的")}</button><button className={choices[hunk.id] === "ai" ? "selected ai" : ""} onClick={() => setChoices({ ...choices, [hunk.id]: "ai" })}>{ui("接受 AI")}</button></div></header>
+        <p className="hunk-counts">{uiMessage("删除 {count} 行 · 新增 {name} 行",{count:hunk.oldLines.length,name:hunk.newLines.length})}</p>
       </section>)}
     </div>
     {message && <div className="review-warning">{message}</div>}
-    <div className="dialog-actions review-actions"><span>应用前会自动保存历史版本，可随时撤销。</span><button className="cancel-button" onClick={onReject}>取消提案</button><button className="save-button" disabled={busy || hunks.length === 0} onClick={onApply}>{busy ? "应用中…" : "应用已选修改"}</button></div>
+    <div className="dialog-actions review-actions"><span>{ui("应用前会自动保存历史版本，可随时撤销。")}</span><button className="cancel-button" onClick={onReject}>{ui("取消提案")}</button><button className="save-button" disabled={busy || hunks.length === 0} onClick={onApply}>{busy ? ui("应用中…") : ui("应用已选修改")}</button></div>
   </div></div>;
 }
 
 function InfoDialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const modalRef = useModalFocus(onClose, false);
-  return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><div className="info-dialog" onMouseDown={(event) => event.stopPropagation()}><div className="dialog-heading"><div><CircleHelp size={18} /><span>{title}</span></div><button className="icon-button" aria-label="关闭对话框" onClick={onClose}><X size={17} /></button></div>{children}</div></div>;
+  return <div ref={modalRef} className="modal-backdrop" onMouseDown={onClose}><div className="info-dialog" onMouseDown={(event) => event.stopPropagation()}><div className="dialog-heading"><div><CircleHelp size={18} /><span>{title}</span></div><button className="icon-button" aria-label={ui("关闭对话框")} onClick={onClose}><X size={17} /></button></div>{children}</div></div>;
 }
 
 const storeServices = [
@@ -5976,6 +6158,25 @@ function storeService(url:string) {
   if(normalized==="https://api.deepseek.com/v1")return storeServices[0];
   return storeServices.find(item=>item.url===normalized) || storeServices[3];
 }
+function LanguagePicker({config,onSaved}:{config:StudioConfig;onSaved:(config:StudioConfig)=>void}) {
+  const [pending,setPending]=useState(false);
+  const [failed,setFailed]=useState(false);
+  return <label className="language-reserved"><Languages size={17}/><strong>{failed?ui("保存设置失败，请重试。"):ui("界面语言")}</strong>
+    <select value={config.language} disabled={pending} onChange={async event=>{
+      setPending(true);
+      try {
+        const result=await window.studioLanguage.select(event.target.value);
+        applyLanguage(result.language);
+        onSaved({...config,language:result.choice});
+        setFailed(false);
+      } catch {setFailed(true);} finally {setPending(false);}
+    }}>
+      <option value="system">{ui("跟随系统")}</option>
+      <option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option>
+      <option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option>
+    </select></label>;
+}
+
 function SettingsDialog({ assistant, config, onClose, onSaved }: { assistant:boolean; config: StudioConfig; onClose: () => void; onSaved: (config: StudioConfig) => void }) {
   useEffect(() => {
     const dialog = document.querySelector<HTMLDialogElement>(".settings-dialog");
@@ -6054,7 +6255,7 @@ function SettingsDialog({ assistant, config, onClose, onSaved }: { assistant:boo
     setSaving(true);
     setSaveError("");
     try {
-      const next = await window.studio.saveProvider({ provider, baseUrl, model, clearKey, uiFont, videoFont, language: "zh-CN", apiKey: apiKey || undefined });
+      const next = await window.studio.saveProvider({ provider, baseUrl, model, clearKey, uiFont, videoFont, language: config.language, apiKey: apiKey || undefined });
       onSaved(next);
       onClose();
     } catch {
@@ -6064,42 +6265,47 @@ function SettingsDialog({ assistant, config, onClose, onSaved }: { assistant:boo
     }
   }
   return <dialog className="settings-dialog" aria-labelledby="settings-title" onCancel={event => { event.preventDefault(); if (!saving) onClose(); }}>
-    <div className="dialog-heading"><div><Settings size={18} /><span id="settings-title">设置</span></div><button className="icon-button" aria-label="关闭" disabled={saving} onClick={onClose}><X size={17} /></button></div>
+    <div className="dialog-heading"><div><Settings size={18} /><span id="settings-title">{ui("设置")}</span></div><button className="icon-button" aria-label={ui("关闭")} disabled={saving} onClick={onClose}><X size={17} /></button></div>
     <div className="settings-body">
-    {!window.studioStore && saveError && <p className="field-error" role="alert">{saveError}</p>}
-    <div className="settings-layout"><nav className="settings-nav" aria-label="设置分类">{[...(window.studioStore ? [["general","界面"],["assistant","动画助手"],["privacy","隐私与安全"]] : [["assistant", "动画助手"], ["general", "界面"], ["updates", "软件更新"]]), ...(!window.studioLocalMode ? [["account", "账号"]] : [])].map(([id, label]) => <button key={id} className={section === id ? "selected" : ""} onClick={() => setSection(id)}>{label}</button>)}</nav><div className="settings-content">
-    {window.studioStore && <section hidden={section!=="privacy"}><h2>隐私与安全</h2>
-    <p>编辑、公式排版、预览和导出在本机完成。应用不要求注册，不投放广告，也不上传使用统计。</p>
-    <p>项目保存在本机应用容器中。通过项目菜单移入回收站，可在回收站管理。导出至其他目录的副本由你自行管理。</p>
-    <p>动画助手可选。每次发送前都会显示目标服务。确认后会向该服务发送本轮对话、当前场景完整源码和对象名，使用密钥鉴权。服务商的处理与保留期限以其隐私政策为准。取消发送或清除密钥可停止后续请求。</p>
-    <p>预览、封面和导出会执行 Python。各工程共享沙盒内的文件和网络权限，使用前请检查来源。</p>
-    <p>提案会在本机项目内保存，包括原始代码和请求。拒绝提案仍保留记录。遇到不当内容，请勿应用，可在“动画助手”中清除密钥并保存，停止使用该接口。</p>
-    <p>隐私与不当内容反馈 · Manim Studio<br/><span style={{userSelect:"text",WebkitUserSelect:"text",overflowWrap:"anywhere"}}>deven.astereve@outlook.com</span><br/>请说明服务商、模型和问题类别。请勿发送密钥、完整对话或私人项目。</p>
-    <p>本地引擎为 ManimGL 1.7.2、Python 3.11 和 FFmpeg。许可文本可在应用包的 Resources/ThirdPartyNotices 中查阅。</p></section>}
-    <section hidden={section !== "assistant"}><h2>动画助手</h2>{window.studioStore ? <p className="dialog-description store-api-note">选择服务，粘贴 API Key 并保存。密钥仅本次启动有效，服务商可能按用量计费。</p> : <><p className="dialog-description">选择动画助手使用的模型。API Key 会通过系统安全存储加密。</p>
-    <p>{window.studioLocalMode ? "使用本机 Codex，或配置兼容 API。自带 API 费用由服务商收取。" : "官方套餐无需填写密钥。自带 API 费用由服务商收取。仅上报调用次数、模型类别、Token 用量、耗时和结果，保留30天；不上传提示词、回复、接口地址或密钥作为统计。"}</p><div className="provider-cards">{!window.studioLocalMode && <button className={provider === "official" ? "selected" : ""} onClick={() => setProvider("official")}><Sparkles size={20} /><strong>官方套餐</strong><span>使用账号的云端额度</span></button>}<button className={provider === "codex" ? "selected" : ""} onClick={() => setProvider("codex")}><Bot size={20} /><strong>本机 Codex</strong><span>复用当前 ChatGPT 登录</span></button><button className={provider === "openai-compatible" ? "selected" : ""} onClick={() => setProvider("openai-compatible")}><Sparkles size={20} /><strong>兼容 API</strong><span>DeepSeek / OpenAI</span></button></div></>}
+    {!window.studioStore && saveError && <p className="field-error" role="alert">{ui(saveError)}</p>}
+    <div className="settings-layout"><nav className="settings-nav" aria-label={ui("设置分类")}>{[...(window.studioStore ? [["general","界面"],["assistant","动画助手"],["privacy","隐私与安全"]] : [["assistant", "动画助手"], ["general", "界面"], ["updates", "软件更新"]]), ...(!window.studioLocalMode ? [["account", "账号"]] : [])].map(([id, label]) => <button key={id} className={section === id ? "selected" : ""} onClick={() => setSection(id)}>{ui(label)}</button>)}</nav><div className="settings-content">
+    {window.studioStore && <section hidden={section!=="privacy"}><h2>{ui("隐私与安全")}</h2>
+    <p>{ui("编辑、公式排版、预览和导出在本机完成。应用不要求注册，不投放广告，也不上传使用统计。")}</p>
+    <p>{ui("项目保存在本机应用容器中。通过项目菜单移入回收站，可在回收站管理。导出至其他目录的副本由你自行管理。")}</p>
+    <p>{ui("动画助手可选。每次发送前都会显示目标服务。确认后会向该服务发送本轮对话、当前场景完整源码和对象名，使用密钥鉴权。服务商的处理与保留期限以其隐私政策为准。取消发送或清除密钥可停止后续请求。")}</p>
+    <p>{ui("预览、封面和导出会执行 Python。各工程共享沙盒内的文件和网络权限，使用前请检查来源。")}</p>
+    <p>{ui("提案会在本机项目内保存，包括原始代码和请求。拒绝提案仍保留记录。遇到不当内容，请勿应用，可在“动画助手”中清除密钥并保存，停止使用该接口。")}</p>
+    <p>{ui("隐私与不当内容反馈 · Wenzhang Li")}<br/><span style={{userSelect:"text",WebkitUserSelect:"text",overflowWrap:"anywhere"}}>deven.astereve@outlook.com</span><br/>{ui("请说明服务商、模型和问题类别。请勿发送密钥、完整对话或私人项目。")}</p>
+    <p>{ui("本地引擎为 ManimGL 1.7.2、Python 3.11 和 FFmpeg。许可文本可在应用包的 Resources/ThirdPartyNotices 中查阅。")}</p></section>}
+    <section hidden={section !== "assistant"}><h2>{ui("动画助手")}</h2>{window.studioStore ? <p className="dialog-description store-api-note">{ui("选择服务，粘贴 API Key 并保存。密钥仅本次启动有效，服务商可能按用量计费。")}</p> : <><p className="dialog-description">{ui("选择动画助手使用的模型。API Key 会通过系统安全存储加密。")}</p>
+    <p>{window.studioLocalMode ? ui("使用本机 Codex，或配置兼容 API。自带 API 费用由服务商收取。") : "官方套餐无需填写密钥。自带 API 费用由服务商收取。仅上报调用次数、模型类别、Token 用量、耗时和结果，保留30天；不上传提示词、回复、接口地址或密钥作为统计。"}</p><div className="provider-cards">{!window.studioLocalMode && <button className={provider === "official" ? "selected" : ""} onClick={() => setProvider("official")}><Sparkles size={20} /><strong>官方套餐</strong><span>使用账号的云端额度</span></button>}<button className={provider === "codex" ? "selected" : ""} onClick={() => setProvider("codex")}><Bot size={20} /><strong>{ui("本机 Codex")}</strong><span>{ui("复用当前 ChatGPT 登录")}</span></button><button className={provider === "openai-compatible" ? "selected" : ""} onClick={() => setProvider("openai-compatible")}><Sparkles size={20} /><strong>{ui("兼容 API")}</strong><span>DeepSeek / OpenAI</span></button></div></>}
     {window.studioStore ? <div className="form-grid store-api-grid">
-      <label>服务商<select disabled={checking||saving} value={service.name} onChange={e=>selectService(e.target.value)}>{storeServices.map(s=><option key={s.name}>{s.name}</option>)}</select></label>
-      <label>接口地址<input autoComplete="off" spellCheck={false} placeholder="https://…" readOnly={service!==storeServices[3]} disabled={checking||saving} value={baseUrl} onChange={e=>{setBaseUrl(e.target.value);setApiKey("");setClearKey(false);resetCheck();}}/></label>
-      <label>模型名称<input autoComplete="off" spellCheck={false} disabled={checking||saving} value={model} onChange={e=>{setModel(e.target.value);resetCheck();}}/></label>
-      <label>API Key<input ref={keyInput} type="password" spellCheck={false} autoComplete="off" disabled={checking||saving} value={apiKey} onChange={e=>{setApiKey(e.target.value);setClearKey(false);resetCheck();}} placeholder={storedHere?"本次已配置，留空可继续使用":"粘贴服务商提供的 API Key"} /></label>
+      <label>{ui("服务商")}<select disabled={checking||saving} value={service.name} onChange={e=>selectService(e.target.value)}>{storeServices.map(s=><option key={s.name} value={s.name}>{ui(s.name)}</option>)}</select></label>
+      <label>{ui("接口地址")}<input autoComplete="off" spellCheck={false} placeholder="https://…" readOnly={service!==storeServices[3]} disabled={checking||saving} value={baseUrl} onChange={e=>{setBaseUrl(e.target.value);setApiKey("");setClearKey(false);resetCheck();}}/></label>
+      <label>{ui("模型名称")}<input autoComplete="off" spellCheck={false} disabled={checking||saving} value={model} onChange={e=>{setModel(e.target.value);resetCheck();}}/></label>
+      <label>API Key<input ref={keyInput} type="password" spellCheck={false} autoComplete="off" disabled={checking||saving} value={apiKey} onChange={e=>{setApiKey(e.target.value);setClearKey(false);resetCheck();}} placeholder={storedHere?ui("本次已配置，留空可继续使用"):ui("粘贴服务商提供的 API Key")} /></label>
       <div className="store-key-actions">
-        {service===storeServices[0] && <button type="button" className="cancel-button" disabled={checking||saving||(!apiKey.trim()&&!storedHere)} onClick={checkKey}>{checking?"验证中…":"验证密钥"}</button>}
-        <button type="button" className="cancel-button" disabled={checking||saving||(!apiKey&&!storedHere)} onClick={()=>{setClearKey(true);setApiKey("");resetCheck();}}>{clearKey?"保存后清除":"清除密钥"}</button>
+        {service===storeServices[0] && <button type="button" className="cancel-button" disabled={checking||saving||(!apiKey.trim()&&!storedHere)} onClick={checkKey}>{checking?ui("验证中…"):ui("验证密钥")}</button>}
+        <button type="button" className="cancel-button" disabled={checking||saving||(!apiKey&&!storedHere)} onClick={()=>{setClearKey(true);setApiKey("");resetCheck();}}>{clearKey?ui("保存后清除"):ui("清除密钥")}</button>
       </div>
-      <div className="store-key-status" role="status">{checkMessage||(service===storeServices[0]?"验证只向 DeepSeek 查询模型列表，工程内容留在本机。":service===storeServices[1]?"使用百炼北京地域密钥。工作空间专属地址请选择自定义接口。":"使用兼容 Chat Completions 的 HTTPS 接口。")}</div>
-    </div> : provider === "official" ? <p>使用已登录账号的套餐。未开通或额度不足时会提示联系管理员；不会自动切换到你的 API。</p> : provider === "codex" ? <div className={`detection-card ${detected ? "success" : ""}`}><span className={`status-dot ${detected ? "online" : ""}`} /><div><strong>{detected ? "已检测到 Codex" : "尚未检测到可调用的 Codex"}</strong><span>{detected ? config.codexPath : "桌面运行时会重新检测"}</span></div></div> : <div className="form-grid"><label>接口地址<input value={baseUrl} onChange={(event) => {setBaseUrl(event.target.value);if(window.studioStore)setApiKey("");}} /></label><label>模型名称<input value={model} onChange={(event) => setModel(event.target.value)} /></label><label>API Key<input type="password" value={apiKey} onChange={(event) => {setApiKey(event.target.value);setClearKey(false);}} placeholder={config.apiKeyConfigured && !clearKey && baseUrl===config.baseUrl ? (window.studioStore?"本次已配置":"已安全保存；留空不修改") : "输入 API Key"} /></label>
+      <div className="store-key-status" role="status">{(checkMessage && ui(checkMessage))||(service===storeServices[0]?ui("验证只向 DeepSeek 查询模型列表，工程内容留在本机。"):service===storeServices[1]?ui("使用百炼北京地域密钥。工作空间专属地址请选择自定义接口。"):ui("使用兼容 Chat Completions 的 HTTPS 接口。"))}</div>
+    </div> : provider === "official" ? <p>使用已登录账号的套餐。未开通或额度不足时会提示联系管理员；不会自动切换到你的 API。</p> : provider === "codex" ? <div className={`detection-card ${detected ? "success" : ""}`}><span className={`status-dot ${detected ? "online" : ""}`} /><div><strong>{detected ? ui("已检测到 Codex") : ui("尚未检测到可调用的 Codex")}</strong><span>{detected ? config.codexPath : ui("桌面运行时会重新检测")}</span></div></div> : <div className="form-grid"><label>{ui("接口地址")}<input value={baseUrl} onChange={(event) => {setBaseUrl(event.target.value);setApiKey("");setClearKey(false);resetCheck();}} /></label><label>{ui("模型名称")}<input value={model} onChange={(event) => setModel(event.target.value)} /></label><label>API Key<input type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(event) => {setApiKey(event.target.value);setClearKey(false);}} placeholder={config.apiKeyConfigured && !clearKey && baseUrl===config.baseUrl ? (window.studioStore?ui("本次已配置"):ui("已安全保存；留空不修改")) : ui("输入 API Key")} /></label>
+      <div className="native-key-actions">
+        <button type="button" className="cancel-button" disabled={checking||saving||(!apiKey&&!storedHere)} onClick={checkKey}>{checking?ui("验证中…"):ui("验证密钥")}</button>
+        <button type="button" className="cancel-button" disabled={checking||saving||(!apiKey&&!storedHere)} onClick={()=>{setClearKey(true);setApiKey("");resetCheck()}}>{clearKey?ui("保存后清除"):ui("清除密钥")}</button>
+        <span role="status" title={checkMessage}>{checkMessage}</span>
+      </div>
     </div>}
-    </section><section hidden={section !== "general"}><h2>界面</h2><div className="language-reserved"><Languages size={17} /><div><strong>界面语言：简体中文</strong><span>{window.studioStore?"本机编辑与渲染":"英文界面结构已预留，将在 1.x 前补齐。"}</span></div></div>
+    </section><section hidden={section !== "general"}><h2>{ui("界面")}</h2><LanguagePicker config={config} onSaved={onSaved}/>
     <style>{uiSample + videoSample}</style>
-    {(['ui','video'] as const).map(target=>{const value=target==='ui'?uiFont:videoFont;const font=fonts.find(f=>f.id===value);return <div className="font-setting" key={target}><header><strong>{target==='ui'?'软件界面字体':'动画文字字体'}</strong><button className="cancel-button" disabled={fontBusy} onClick={()=>void importFont(target)}>{fontBusy?'导入中…':'导入字体…'}</button></header><select aria-label={target==='ui'?'软件界面字体':'动画文字字体'} value={value} onChange={event=>(target==='ui'?setUiFont:setVideoFont)(event.target.value)}>{['默认','内置','已导入','系统'].map(group=><optgroup label={group} key={group}>{fonts.filter(f=>f.source===group).map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</optgroup>)}</select><div className={'font-sample '+(target==='ui'?'ui-font-sample':'video-font-sample')} style={{fontFamily:'var(--studio-ui-font)'}}>中文字体预览 · 数学与动画</div>{target==='video'&&<code>{font?.family?`Text("你好，世界", font=${JSON.stringify(font.family)})`:'Text("你好，世界")'}<br/>不指定 font 时使用所选动画字体；代码已指定的字体保持不变。</code>}</div>})}
-    </section><section hidden={section !== "updates"}><h2>软件更新</h2><div className={`update-card ${updateStatus.state}`}>
+    {(['ui','video'] as const).map(target=>{const value=target==='ui'?uiFont:videoFont;const font=fonts.find(f=>f.id===value);return <div className="font-setting" key={target}><header><strong>{target==='ui'?ui("软件界面字体"):ui("动画文字字体")}</strong><button className="cancel-button" disabled={fontBusy} onClick={()=>void importFont(target)}>{fontBusy?ui("导入中…"):ui("导入字体…")}</button></header><select aria-label={target==='ui'?ui("软件界面字体"):ui("动画文字字体")} value={value} onChange={event=>(target==='ui'?setUiFont:setVideoFont)(event.target.value)}>{['默认','内置','已导入','系统'].map(group=><optgroup label={ui(group)} key={group}>{fonts.filter(f=>f.source===group).map(f=><option key={f.id} value={f.id}>{f.id ? f.label : ui(f.label)}</option>)}</optgroup>)}</select><div className={'font-sample '+(target==='ui'?'ui-font-sample':'video-font-sample')} style={{fontFamily:'var(--studio-ui-font)'}}>{ui("中文字体预览 · 数学与动画")}</div>{target==='video'&&<code>{`Text(${JSON.stringify(ui("你好，世界"))}${font?.family?", font="+JSON.stringify(font.family):""})`}<br/>{ui("不指定 font 时使用所选动画字体；代码已指定的字体保持不变。")}</code>}</div>})}
+    </section><section hidden={section !== "updates"}><h2>{ui("软件更新")}</h2><div className={`update-card ${updateStatus.state}`}>
       <div className="update-copy"><RefreshCw size={17} className={updateBusy ? "spinning" : ""} /><div><strong>Manim Studio {appVersion}</strong><span>{updateStatus.message}</span></div></div>
-      {updateStatus.state === "downloaded" ? <button onClick={() => { onClose(); window.dispatchEvent(new Event("studio-show-update")); }}>返回更新提示</button> : updateStatus.state === "available" ? <button onClick={installUpdate}>后台下载 {updateStatus.latestVersion}</button> : <button disabled={updateBusy} onClick={checkUpdate}>{updateStatus.state === "checking" ? "检查中…" : "检查更新"}</button>}
+      {updateStatus.state === "downloaded" ? <button onClick={() => { onClose(); window.dispatchEvent(new Event("studio-show-update")); }}>返回更新提示</button> : updateStatus.state === "available" ? <button onClick={installUpdate}>{ui("后台下载") + " "}{updateStatus.latestVersion}</button> : <button disabled={updateBusy} onClick={checkUpdate}>{updateStatus.state === "checking" ? ui("检查中…") : ui("检查更新")}</button>}
       {updateStatus.state === "downloading" && <div className="update-progress"><span style={{ width: `${updateStatus.progress || 0}%` }} /></div>}
     </div>
-    </section>{!window.studioLocalMode && <section hidden={section !== "account"}><h2>账号</h2>{section === "account" && <Membership />}<button className="cancel-button" onClick={()=>window.dispatchEvent(new Event("studio-logout"))}>退出账号</button></section>}</div></div>
-    </div><div className="dialog-actions">{window.studioStore && <span role="alert" className="store-settings-feedback">{saveError}</span>}<button className="cancel-button" disabled={saving} onClick={onClose}>取消</button><button className="save-button" disabled={saving||checking} onClick={commit}>{saving ? "保存中…" : "保存设置"}</button></div>
+    </section>{!window.studioLocalMode && <section hidden={section !== "account"}><h2>{ui("账号")}</h2>{section === "account" && <Membership />}<button className="cancel-button" onClick={()=>window.dispatchEvent(new Event("studio-logout"))}>退出账号</button></section>}</div></div>
+    </div><div className="dialog-actions">{window.studioStore && <span role="alert" className="store-settings-feedback">{ui(saveError)}</span>}<button className="cancel-button" disabled={saving} onClick={onClose}>{ui("取消")}</button><button className="save-button" disabled={saving||checking} onClick={commit}>{saving ? ui("保存中…") : ui("保存设置")}</button></div>
   </dialog>;
 }
 

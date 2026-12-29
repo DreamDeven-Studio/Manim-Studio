@@ -1708,3 +1708,94 @@ button { color: inherit; }
 .store-key-actions .cancel-button:disabled { opacity:.55; }
 .store-key-status { font-size:12px; color:#bdbdbd; min-height:38px; line-height:19px; }
 .settings-dialog .store-key-actions .cancel-button { font-size:12px; font-weight:400; width:98px; }
+
+.settings-content label.language-reserved {display:flex;flex-direction:row;align-items:center;min-height:56px}
+.settings-content .language-reserved select {margin-left:auto;width:min(56%,208px);height:30px;background:#202020;color:#eee;border:1px solid #505050;border-radius:4px;padding-inline:7px}
+.settings-nav button {min-height:36px;white-space:normal;line-height:1.3}
+html:not(:lang(zh-CN)):not(:lang(zh-Hans)) .project-create-dialog .dialog-actions .save-button {width:150px}
+html:lang(en) .project-home .project-hero-actions > button,html:lang(ja) .project-home .project-hero-actions > button {min-width:150px}
+.settings-dialog .dialog-actions .save-button {min-width:138px;width:138px;flex:none}
+.settings-dialog .settings-nav button {height:42px;line-height:16px;padding-inline:12px}
+html:lang(ja) .project-home .project-hero-actions > button {min-width:166px}
+html:lang(en) .settings-dialog .store-key-actions button {min-width:115px}
+
+.native-preview-menu { box-sizing: border-box; overflow: auto; padding: 4px; }
+.native-preview-menu button {
+  display: block; text-align:left; width:100%; height:29px; padding:0 10px;
+  border:0; border-radius:4px; background:transparent; color:#f3f4f5;
+  font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.native-preview-menu button:is(:hover,:focus-visible):enabled { background:#405d87; outline:0; }
+.native-preview-menu button:disabled { opacity:.48; }
+.native-key-actions {
+  grid-column:1/-1;display:grid;grid-template-columns:112px 112px minmax(0,1fr);gap:8px;align-items:center;
+}
+.native-key-actions button { height:30px; white-space:nowrap; }
+.native-key-actions span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#b5b5bc; font-size:11px; }
+.ce-film-panel .prompt-footer > button.text-button { width:92px; justify-content:center; }
+.ce-film-panel .ce-status { height:35px;overflow-y:auto;font-size:11px;line-height:16px;margin-block:4px;color:#c1c2ca; }
+.ce-film-panel .explorer-section > :is(.code-controlled,.object-empty):nth-child(2) { height:36px;overflow:auto; font-size:11px;line-height:16px; }
+.lesson-ai { min-width:86px; height:26px; white-space:nowrap; }
+
+/* Community uses a rendered movie in the same 16:9 viewport. */
+.community-preview .preview-tools :is(.viewport-tool-switch, .hybrid-preview-status, .preview-help),
+.community-preview .viewport :is(.mac-live-surface, .viewport-message, .exact-frame, .exact-frame-status) { display:none !important; }
+.community-preview .viewport { cursor:default; }
+.ce-preview-video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.ce-preview-prompt {
+  position:absolute; inset:0; display:grid; align-content:center; justify-items:center;
+  grid-template-rows:28px 18px; gap:5px; font-size:11px; padding-inline:6px;
+}
+.ce-preview-prompt .cancel-button { display:flex; gap:6px; justify-content:center; width:min(128px, 100%); height:28px; padding:0 5px; }
+.ce-preview-prompt span { color:#adb4c4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.export-sidebar { overflow-y:auto; min-height:0; scrollbar-gutter:stable; }
+.export-sidebar > .panel-heading { position:sticky; top:0; z-index:2; background:#181818; flex:none; }
+.export-sidebar > .sidebar-export-list { flex:none; height:106px; }
+.export-sidebar > .ce-film-panel { padding:0 8px; flex:none; min-width:0; }
+.ce-film-panel .explorer-section { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; padding-bottom:8px; }
+.ce-film-panel .object-name-field { display:grid; grid-template-columns:minmax(0,64px) minmax(0,1fr); align-items:center; gap:5px; }
+.ce-film-panel .object-name-field > span { min-width:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.ce-film-panel .object-search { box-sizing:border-box; width:100%; min-width:0; }
+.ce-film-panel .prompt-footer { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr)); padding-inline:0; }
+.ce-film-panel .prompt-footer > :is(button.text-button, .code-controlled) { width:100%; min-width:0; height:28px; }
+.ce-film-panel .prompt-footer > button.text-button span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.ce-film-panel .prompt-footer > button.text-button svg { flex:none; }
+
+.runtime-setup-dialog { box-sizing:border-box; max-width:100%; scrollbar-gutter:stable; }
+.runtime-setup-dialog :is(.runtime-status,.runtime-components,.runtime-note,.runtime-progress) {
+  overflow:auto; margin:8px 0; line-height:20px; overflow-wrap:anywhere; font-size:13px;
+}
+.runtime-setup-dialog .runtime-status { height:64px; }
+.runtime-setup-dialog .runtime-components,.runtime-setup-dialog .runtime-note { height:42px; }
+.runtime-setup-dialog .runtime-progress { height:24px; }
+.runtime-setup-dialog footer { display:grid; grid-template-columns:repeat(2,minmax(0,136px)); justify-content:end; }
+.runtime-setup-dialog footer button { min-width:0; height:38px; padding:2px 6px; white-space:nowrap; }
+.runtime-setup-dialog footer button:last-child { grid-column:2; }
+.runtime-setup-dialog footer button:disabled { opacity:.55; }
+
+/* WKWebView can deliver ResizeObserver callbacks after a focus transition.
+   Fit the canvas to the current dock during layout, including the first paint.
+   Both axes reference the slot content box, not the previous frame size. */
+:root[data-platform="darwin"] .viewport-slot {
+  container: frame-slot / size;
+  padding: 10px;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+}
+:root[data-platform="darwin"] .viewport-slot > .viewport {
+  --frame-width: calc(100cqw - var(--palette-space, 0px));
+  width: max(1px, min(var(--frame-width), calc(100cqh * 16 / 9)));
+  height: max(1px, min(100cqh, calc(var(--frame-width) * 9 / 16)));
+  min-width: 0;
+  min-height: 0;
+}
+.viewport-slot.creating-object { --palette-space: 236px; }
+@container preview-pane (max-width: 386px) {
+  .viewport-slot.creating-object { --palette-space: 0px; position:relative; }
+  .viewport-slot.creating-object .annotation-palette {
+    position: absolute; width: min(228px, calc(100% - 8px)); max-height: calc(100% - 8px);
+  }
+  .annotation-input input { width:100%; min-width:0; }
+  .annotation-palette header { padding-inline:5px; }
+  .annotation-palette header > div { min-width:0; overflow:hidden; white-space:nowrap; }
+}

@@ -117,7 +117,7 @@ declare global {
   interface ProjectList { projects: ProjectInfo[]; trash: TrashInfo[]; folders?: string[]; folderSettings?: Record<string,{pinned?:boolean;pinnedAt?:number;archived?:boolean}>; }
   interface ImportedDependency { kind: "pi-creature" | "asset"; name: string; target: string; placeholder?: boolean; }
   interface DependencyReport { version: number; checkedAt: string; resolved: Array<{ kind: string; name: string; source: string }>; missing: ImportedDependency[]; placeholders: ImportedDependency[]; }
-  interface ThreeBlueOneBrownCatalogResult extends CommandResult { years?: string[]; projects?: string[]; selectedYear?: string | null; selectedProject?: string | null; sourceFiles?: string[]; selectedEntry?: string | null; }
+  interface ThreeBlueOneBrownCatalogResult extends CommandResult { snapshot?:boolean; revision?:string; years?: string[]; projects?: string[]; selectedYear?: string | null; selectedProject?: string | null; sourceFiles?: string[]; selectedEntry?: string | null; }
   interface ThreeBlueOneBrownSceneInsight { name: string; title: string; category: "teaching" | "dialogue" | "supplement" | "transition" | "ending"; categoryLabel: string; importance: number; summary: string; originalIndex: number; base?: string; }
   interface ThreeBlueOneBrownProjectAnalysis { id: string; year: string; project: string; entry: string; title: string; summary: string; analyzer: "rules" | "ai"; analyzedAt: string; sourceHash: string; scenes: ThreeBlueOneBrownSceneInsight[]; source?: string; }
 
@@ -222,7 +222,7 @@ declare global {
     browse3b1b(url: string): Promise<ThreeBlueOneBrownCatalogResult>;
     list3b1bYear(year: string): Promise<CommandResult & { projects?: string[] }>;
     list3b1bFiles(year: string, project: string): Promise<CommandResult & { sourceFiles?: string[] }>;
-    inspect3b1bProject(year: string, project: string, entry?: string): Promise<CommandResult & { analysis?: ThreeBlueOneBrownProjectAnalysis }>;
+    inspect3b1bProject(year: string, project: string, entry?: string, useAI?:boolean): Promise<CommandResult & { analysis?: ThreeBlueOneBrownProjectAnalysis }>;
     import3b1b(request: { year: string; project: string; entry: string; name?: string; analysis?: ThreeBlueOneBrownProjectAnalysis | null }): Promise<CommandResult & { name?: string; data?: ProjectList; dependencies?: DependencyReport }>;
     resolve3b1bDependencies(name: string, placeholders?: boolean): Promise<CommandResult & { report?: DependencyReport }>;
     duplicateProject(name: string): Promise<CommandResult & { name?: string; data?: ProjectList }>;
@@ -278,7 +278,7 @@ declare global {
     readScene(): Promise<string>;
     importSource(): Promise<CommandResult & {canceled?:boolean; name?:string; data?:ProjectList}>;
     importBlender(payload: { source: string; scene: string; fps: number; projectName: string }): Promise<CommandResult & { canceled?: boolean; content?: string; frameCount?: number }>;
-    importGgb(): Promise<CommandResult & { canceled?: boolean; content?: string; scenes?: string[]; importId?: string; summary?: { objectCount: number; commandCount: number; assetCount: number; scriptCount: number } }>;
+    importGgb(scene?:string): Promise<CommandResult & { canceled?: boolean; content?: string; scenes?: string[]; importId?: string; summary?: { objectCount: number; commandCount: number; assetCount: number; scriptCount: number } }>;
     saveScene(content: string): Promise<CommandResult>;
     undoScene(): Promise<CommandResult>;
     listScenes(): Promise<string[]>;
@@ -314,9 +314,9 @@ declare global {
     on3b1bAnalysis(callback: (analysis: ThreeBlueOneBrownProjectAnalysis) => void): () => void;
     onAIProgress(callback: (progress: AIProgress) => void): () => void;
     onSceneStatus(callback: (running: boolean) => void): () => void;
-    onPreviewStatus(callback: (status: { embedded: boolean; message: string; runId?: string | null; startTime?: number | null }) => void): () => void;
+    onPreviewStatus(callback: (status: { embedded: boolean; message: string; interrupted?: boolean; runId?: string | null; startTime?: number | null }) => void): () => void;
     onPreviewMotion(callback: (moving: boolean) => void): () => void;
-    onProxyStatus(callback: (status: { status: "idle" | "rendering" | "ready" | "failed"; message: string; url: string | null }) => void): () => void;
+    onProxyStatus(callback: (status: { project?: string; scene?: string; status: "idle" | "rendering" | "ready" | "failed"; message: string; url: string | null }) => void): () => void;
     onExactFrame(callback: (status: { status: "rendering" | "ready" | "failed"; requestId: number; message: string; url: string | null; time: number; renderMs: number; mode?: "draft" | "exact"; approximate?: boolean; cachedTime?: number; clear?: boolean; code?: string; missing?: ThreeBlueOneBrownDependency[] }) => void): () => void;
     onLastFrame(callback: (dataUrl: string) => void): () => void;
     onPlaybackState(callback: (state: { running: boolean; paused: boolean; completed?: boolean; time?: number | null; exporting: boolean; sceneName: string | null; quality: PreviewQuality | null }) => void): () => void;
@@ -338,7 +338,7 @@ declare global {
     onExportHistory(callback: (history: ExportRecord[]) => void): () => void;
   }
 
-  interface Window { studioMacPreview: import("./useMacPreview").MacPreviewAPI; studioDocument: { update(state: { dirty: boolean; busy: boolean; name: string }): void; onCloseSave(callback: () => Promise<{ ok: boolean }>): () => void }; studioPlatform: string; studioMenu: { update(state: { studio: boolean; blocked: boolean; shortcuts: Record<string, string> }): void; subscribe(callback: (command: string) => void): () => void }; studio: StudioAPI; studioLocalMode: boolean; studioStore?: boolean; }
+  interface Window { studioLanguage: {initial:string; select(choice?:string):Promise<{language:string;choice:string}>}; studioMacPreview: import("./useMacPreview").MacPreviewAPI; studioDocument: { update(state: { dirty: boolean; busy: boolean; name: string }): void; onCloseSave(callback: () => Promise<{ ok: boolean }>): () => void }; studioPlatform: string; studioMenu: { update(state: { studio: boolean; blocked: boolean; shortcuts: Record<string, string> }): void; subscribe(callback: (command: string) => void): () => void }; studio: StudioAPI; studioLocalMode: boolean; studioStore?: boolean; }
 }
 
 export {};

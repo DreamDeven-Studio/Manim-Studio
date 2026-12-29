@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
-runtime_python="${MANIM_STUDIO_PYTHON:-$HOME/Library/Application Support/manim-studio/runtime/venv/bin/python3}"
+default_runtime="$HOME/Library/Application Support/Manim Studio Rust/runtime"
+if [ ! -x "$default_runtime/venv/bin/python3" ]; then
+    default_runtime="$HOME/Library/Application Support/manim-studio/runtime"
+fi
+runtime_root="${MANIM_STUDIO_RUNTIME_ROOT:-$default_runtime}"
+runtime_python="${MANIM_STUDIO_PYTHON:-$runtime_root/venv/bin/python3}"
 if [ ! -x "$runtime_python" ]; then
     printf '%s\n' '找不到 Manim Studio Python。请用 MANIM_STUDIO_PYTHON 指定已有运行库。' >&2
     exit 1

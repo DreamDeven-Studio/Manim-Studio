@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import {useEffect,useRef,useState} from 'react';
 import './numeric-slider.css';
 
@@ -23,7 +24,7 @@ export default function NumericSlider({label,name=label,value,min,max,step=.01,d
   <span className="numeric-slider-label" title={name}>{label}</span>
   <div className={'numeric-slider-control'+(editing?' editing':'')}>
    {editing?<input className="numeric-slider-input" type="number" aria-label={name} step={step} value={text} autoFocus disabled={disabled} onFocus={e=>e.currentTarget.select()} onChange={e=>{setText(e.target.value);if(Number.isFinite(e.target.valueAsNumber))change(e.target.valueAsNumber);}} onBlur={()=>finishEdit(true)} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();finishEdit(true);}if(e.key==='Escape'){e.preventDefault();finishEdit(false);}}}/>:
-    <button type="button" className="numeric-slider-value" role="slider" aria-label={`${name} 滑块`} aria-valuenow={value} aria-valuemin={Math.min(min,value)} aria-valuemax={Math.max(max,value)} aria-valuetext={display} disabled={disabled} title="左右拖动调节 · 单击输入 · Shift 精调" onClick={e=>{if(e.detail===0)edit();}}
+    <button type="button" className="numeric-slider-value" role="slider" aria-label={`${name}${" " + ui("滑块")}`} aria-valuenow={value} aria-valuemin={Math.min(min,value)} aria-valuemax={Math.max(max,value)} aria-valuetext={display} disabled={disabled} title="左右拖动调节 · 单击输入 · Shift 精调" onClick={e=>{if(e.detail===0)edit();}}
      onPointerDown={e=>{if(e.button!==0||disabled)return;e.preventDefault();e.stopPropagation();e.currentTarget.focus();e.currentTarget.setPointerCapture(e.pointerId);original.current=value;drag.current={x:e.clientX,value,width:e.currentTarget.getBoundingClientRect().width,moved:false};onBegin?.();const id=e.pointerId;const move=(event:PointerEvent)=>{if(event.pointerId===id)movePointer(event);};const up=(event:PointerEvent)=>{if(event.pointerId===id)finishDrag(true);};const abort=(event:PointerEvent)=>{if(event.pointerId===id)finishDrag(false);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',abort);cleanup.current=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',abort);};}}
      onLostPointerCapture={()=>finishDrag(true)}
      onBlur={()=>{if(keyboard.current){keyboard.current=false;onCommit?.();}}}

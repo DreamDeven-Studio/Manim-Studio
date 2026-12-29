@@ -1,3 +1,4 @@
+import { ui } from "./i18n";
 import { useEffect, useRef, useState } from 'react';
 
 export function UpdateNotice({ isBlocked }: { isBlocked: () => boolean }) {
@@ -25,7 +26,7 @@ export function UpdateNotice({ isBlocked }: { isBlocked: () => boolean }) {
   if (!status || status.state !== 'downloaded' || dismissed === status.latestVersion) return null;
   return <aside className="update-notice" role="status">
     <span>{status.message}</span>
-    <button onClick={() => { void window.studio.installUpdate().then(setStatus); }}>重启并安装 {status.latestVersion}</button>
-    <button onClick={() => setDismissed(status.latestVersion)}>稍后</button>
+    <button onClick={() => { void window.studio.installUpdate().then(setStatus); }}>{ui("重启并安装") + " "}{status.latestVersion}</button>
+    <button onClick={() => setDismissed(status.latestVersion)}>{ui("稍后")}</button>
   </aside>;
 }

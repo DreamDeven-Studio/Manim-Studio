@@ -81,8 +81,8 @@
 .project-name-dialog.project-create-dialog .project-name-field input {height:36px; font:inherit; font-size:13px; border:1px solid #414145; border-radius:6px}
 .project-name-dialog.project-create-dialog .project-name-field input:focus {border-color:#9877d0}
 .project-name-dialog.project-create-dialog .dialog-actions button {height:34px; border-radius:6px; font-size:13px}
-.project-create-dialog .starter-picker {display:grid; grid-template-columns:140px minmax(0,1fr); gap:16px; height:318px; margin:0}
-.project-create-dialog .starter-options {display:grid; grid-template-columns:1fr; grid-template-rows:repeat(9,minmax(0,1fr)); margin:0; gap:3px; min-height:0}
+.project-create-dialog .starter-picker {display:grid; grid-template-columns:min(185px,32%) minmax(0,1fr); gap:16px; height:318px; margin:0}
+.project-create-dialog .starter-options {display:grid; grid-template-columns:1fr; grid-template-rows:repeat(10,minmax(0,1fr)); margin:0; gap:3px; min-height:0}
 .starter-picker .starter-options button {display:flex; justify-content:flex-start; align-items:center; gap:10px; font-size:12px; background:transparent; border:1px solid transparent; border-radius:6px; padding:0 7px; height:100%}
 .starter-picker .starter-options button[aria-pressed=true] {background:#46345f; border-color:#7655a5}
 .starter-options button img {width:36px; height:21px; border-radius:3px; object-fit:cover}
