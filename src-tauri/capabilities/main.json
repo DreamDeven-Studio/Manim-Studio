@@ -1,1 +1,0 @@
-{"identifier":"main","description":"The local editor receives host events. Filesystem and subprocess access are mediated by Rust.","windows":["main"],"permissions":["core:event:allow-listen","core:event:allow-unlisten","core:window:allow-start-dragging","core:window:allow-internal-toggle-maximize"]}
