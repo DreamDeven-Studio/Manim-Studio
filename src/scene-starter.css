@@ -61,9 +61,6 @@
   .project-create-dialog .starter-copy p {min-height:20px}
  }
 }
-.light-indicator {width:62px;flex:none;white-space:nowrap;font-size:11px;color:#94d5bf;font-weight:400}
-.storage-rest .storage-actions .light-start {background:#68439e;color:#fff;border-color:#9265d0}
-.storage-rest .storage-actions .light-start:hover {background:#8153bf}
 @container (max-width:410px) {
   .storage-rest .storage-actions .cancel-button { min-width:100px; padding:0 6px }
   .storage-rest img { max-height:calc(100cqh - 142px) }

@@ -152,7 +152,6 @@ pub struct Studio {
     exact: Mutex<exact::Exact>,
     exact_wake: std::sync::Condvar,
     events: Sink,
-    light: std::sync::atomic::AtomicBool,
 }
 impl Studio {
     pub fn new(home: PathBuf, runtime: PathBuf, events: Sink) -> Res<Arc<Self>> {
@@ -164,8 +163,6 @@ impl Studio {
             &load(&home.join("settings.json"), json!({}))?,
         );
         let active = text(&settings["lastProject"]).to_owned();
-        // Lightweight rendering is an explicit choice for this session only.
-        let light = false;
         let studio = Arc::new(Self {
             home,
             root,
@@ -182,7 +179,6 @@ impl Studio {
             jobs: Default::default(),
             media: Default::default(),
             events,
-            light: std::sync::atomic::AtomicBool::new(light),
         });
         studio.prepare_fonts()?;
         studio.seed()?;

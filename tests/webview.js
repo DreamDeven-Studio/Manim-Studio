@@ -31,7 +31,9 @@
      const lights=native.lights, center=lights[0][1]+lights[0][3]/2;
      const top=title.getBoundingClientRect(),icon=brand.getBoundingClientRect();
      const row=$('.dock-workspace')||$('.project-home');
-     await report({titleCheck:tag,scale,lights,bar:rect(title),logo:rect(brand),tools:rect(right),
+     const divider=getComputedStyle(title).boxShadow;
+     check(divider.includes('inset') && divider.includes('0px -1px') && !$('.light-indicator'),'titlebar '+divider);
+     await report({titleCheck:tag,divider,scale,lights,bar:rect(title),logo:rect(brand),tools:rect(right),
        next:rect(row),overlay:native.overlay,size:native.size});
      check(native.overlay&&native.resizable&&!native.visible,'native overlay or activation');
      check(title.dataset.tauriDragRegion==='deep','missing drag area');
@@ -74,6 +76,10 @@
     for(const w of [1320,740]){
      await call('qa-resize',w);await wait(()=>Math.abs(innerWidth-w)<3);await sleep(190);
      const base=state();
+     const create=$('.project-hero-actions .primary-action');
+     const radius=getComputedStyle($('.project-card')).borderRadius;
+     check(radius==='2px' && create.offsetHeight===32 && create.scrollWidth<=create.clientWidth+1,'compact library '+lang);
+     await report({lang,w,create:rect(create),radius});
      check(base.length===8,'missing toolbar');
      let blank;
      for(const i of [1,2,0]){
@@ -111,12 +117,7 @@
    const card=all('.project-card').find(e=>e.textContent.includes('积木运镜'));card.click();
    await wait(()=>$('.viewport'));
    await report({drawing:rect($('.viewport')),body:document.body.innerText.slice(0,130)});
-   const light=$('.storage-rest .light-start');
-   if(light){
-     await wait(()=>!light.disabled);
-     await report({spaceWarning:$('.storage-rest [role=status]').textContent});
-     light.click();
-   }
+   check(!$('.light-start,.light-indicator,.storage-rest'),'automatic preview blocked');
    await wait(()=>$('.mac-live-preview[data-frame-sequence]'),105000);
    const canvas=$('.mac-live-preview');const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
    check(pixels.some((v,i)=>i%4===0&&v>90),'blank live preview');

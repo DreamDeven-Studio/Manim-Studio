@@ -1,5 +1,5 @@
 use super::*;
-use std::{process::Command, sync::atomic::Ordering};
+use std::process::Command;
 impl Studio {
     pub fn busy_on_close(&self) -> bool {
         ["setup", "export", "ai", "ce-ai"]
@@ -160,17 +160,6 @@ impl Studio {
                 self.helper("catalog.py", &json!(op == "list-animation-catalog"))
             }
             "render-library-example" => self.example(text(&a[1])),
-            "enable-light-rendering" => {
-                if self.jobs.active("export") || self.jobs.active("live") {
-                    return Err("请先停止渲染。".into());
-                }
-                let issue = self.storage_issue_for(true);
-                if !issue.is_empty() {
-                    return Err(issue.into());
-                }
-                self.light.store(true, Ordering::Relaxed);
-                Ok(json!({"ok":true}))
-            }
             "preview-quality" => {
                 self.quality(text(x));
                 Ok(json!({"ok":true}))

@@ -1490,12 +1490,12 @@ button { color: inherit; }
 
 /* Header actions share geometry; secondary styling only changes colors. */
 .project-home .project-hero-actions > button {
-  display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  height:36px; padding:0 16px; box-sizing:border-box; border:1px solid transparent;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:32px; padding:0 10px; box-sizing:border-box; border:1px solid transparent;
   border-radius:3px; font-family:inherit;
   font-size:13px; font-weight:600; line-height:1; white-space:nowrap; cursor:pointer;
 }
-.project-home .project-hero-actions > button svg { width:18px; height:18px; flex:none; }
+.project-home .project-hero-actions > button svg { width:16px; height:16px; flex:none; }
 .project-home .project-hero-actions > .cancel-button { border-color:#444; color:#d8d8dc; background:#222; }
 .project-home .project-hero-actions > .cancel-button:hover:not(:disabled) { background:#2c2c2c; border-color:#666; }
 .project-home .project-hero-actions > button:disabled { opacity:.45; cursor:default; }
@@ -1580,6 +1580,7 @@ button { color: inherit; }
   zoom: var(--window-scale, 1);
   background: #181818;
   border-bottom: none;
+  box-shadow: inset 0 -1px 0 #303030;
   user-select: none;
   -webkit-user-select: none;
 }

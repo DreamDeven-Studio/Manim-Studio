@@ -2318,8 +2318,6 @@ function App() {
   const [exporting, setExporting] = useState(false);
   const [previewEmbedded, setPreviewEmbedded] = useState(false);
   const [filmActivity,setFilmActivity] = useState(false);
-  const [lightRendering,setLightRendering] = useState(false);
-  const [lightPending,setLightPending] = useState(false);
   const [storageWarning, setStorageWarning] = useState("");
   const [starterId,setStarterId] = useState("");
   const sampleId = useMemo(()=>sampleForSource(starterId,code),[starterId,code]);
@@ -3338,7 +3336,6 @@ function App() {
         setSavedCode(normalizedContent);
         setLastFrame(result.lastFrame);
         setStorageWarning(result.storageIssue || "");
-        setLightRendering(!!result.lightRendering);
         setStarterId(result.starter && starterKeys.includes(result.starter) ? result.starter : "");
         setSampleOpen(false);
         setSelectedObjectName(null);
@@ -3683,25 +3680,6 @@ function App() {
     try { await run(true, options); }
     catch (error) { setToast({ tone: "error", message: error instanceof Error ? error.message : "导出未启动，请重试。" }); }
     finally { exportStarting.current = false; setProjectBusy(false); }
-  }
-
-  async function startLightRendering() {
-    if(lightPending || exporting || projectBusy) return;
-    setLightPending(true);
-    setProjectBusy(true);
-    try {
-      const result = await window.studio.enableLightRendering();
-      if(!result.ok) return setToast({tone:"error",message:result.message});
-      setLightRendering(true);
-      setStorageWarning("");
-      setHybridSeeking(false);
-      if (!community) await run(false, undefined, true);
-    } catch(error) {
-      setToast({tone:"error",message:error instanceof Error ? error.message : "轻量渲染未能启动"});
-    } finally {
-      setProjectBusy(false);
-      setLightPending(false);
-    }
   }
 
   // Invalidate the rendered movie on every save path (editor, timeline,
@@ -4715,7 +4693,7 @@ function App() {
     <div className={`app-shell ${previewFocus ? "preview-focus-mode" : ""}`}>
       <StudioTooltips />
       <UpdateNotice isBlocked={() => codeRef.current !== savedCode || Boolean(proposal) || modalOpen || projectBusy || aiBusy || reviewBusy || exporting || sceneRunning || proxyRendering || timelineDragActiveRef.current} />
-      <header className="titlebar" data-tauri-drag-region="deep"><div className="brand"><img draggable={false} className="brand-mark" src="./manim-v2.png" alt="" /><span>Manim Studio</span>{IS_MAC && <span className="light-indicator" title={lightRendering?"当前空间不足 16 GiB，本次使用轻量渲染。低于 4 GiB 时暂停渲染。":undefined}>{lightRendering?ui("轻量渲染"):""}</span>}{!IS_MAC && <span className="version">1.0.20</span>}</div><div className="titlebar-actions">
+      <header className="titlebar" data-tauri-drag-region="deep"><div className="brand"><img draggable={false} className="brand-mark" src="./manim-v2.png" alt="" /><span>Manim Studio</span>{!IS_MAC && <span className="version">1.0.20</span>}</div><div className="titlebar-actions">
           {view === "studio" && <button className="icon-button" title={ui("返回项目")} disabled={exporting || filmActivity || aiBusy || reviewBusy || projectBusy} onClick={returnToProjects}><ArrowLeft size={17} /></button>}
           {view === "studio" && <button className="icon-button" title={ui(community ? "此工具只适用于 ManimGL 工程。" : "导入 GeoGebra 文件（.ggb）")} aria-label={ui("导入 GeoGebra 文件（.ggb）")} disabled={community || projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={importGgb}><FileUp size={17} /></button>}
           {view === "studio" && <button className="icon-button" title={ui(community ? "此工具只适用于 ManimGL 工程。" : "导入 Blender 动画")} aria-label={ui("导入 Blender 动画")} disabled={community || projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={() => setBlenderImportOpen(true)}><FileVideo size={17} /></button>}
@@ -4998,8 +4976,7 @@ preview:<section className={community ? "preview-panel panel community-preview" 
                       <span role="status">{storageWarning}</span>
                       <div className="storage-actions">
                         {starterId && <button className="cancel-button" onClick={()=>setSampleOpen(true)}>{ui("查看模板样片")}</button>}
-                        {!lightRendering && <button type="button" className="cancel-button light-start" disabled={lightPending || projectBusy} title="仅本次启动有效。单任务内存上限 1.25 GiB，合计 1.75 GiB。交换内存增量超过 256 MiB 或磁盘剩余低于 4 GiB 时停止。" onClick={()=>void startLightRendering()}>{lightPending?ui("正在启动…"):ui("启用轻量渲染")}</button>}
-                        <button className="cancel-button" disabled={lightPending} onClick={()=>void run(false)}>{ui("重试实时预览")}</button>
+                        <button className="cancel-button" onClick={()=>void run(false)}>{ui("重试实时预览")}</button>
                       </div>
                     </div>
                   </div>}

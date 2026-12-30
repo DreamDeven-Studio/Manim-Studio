@@ -83,7 +83,6 @@
     "undoScene": "undo-scene",
     "listScenes": "list-scenes",
     "listExports": "list-exports",
-    "enableLightRendering": "enable-light-rendering",
     "runScene": "run-scene",
     "seekLiveScene": "seek-live-scene",
     "restartScene": "restart-scene",

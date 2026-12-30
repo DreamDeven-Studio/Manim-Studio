@@ -184,7 +184,6 @@ declare global {
   interface ProjectSnapshot extends CommandResult {
     starter?: string;
     storageIssue?: string;
-    lightRendering?: boolean;
     config: StudioConfig;
     content: string;
     lastFrame: string | null;
@@ -283,7 +282,6 @@ declare global {
     undoScene(): Promise<CommandResult>;
     listScenes(): Promise<string[]>;
     listExports(): Promise<ExportRecord[]>;
-    enableLightRendering(): Promise<CommandResult>;
     runScene(options?: { exportVideo?: boolean; sceneName?: string; quality?: PreviewQuality; exportOptions?: ExportOptions; startTime?: number; startPaused?: boolean; timelineDuration?: number }): Promise<CommandResult>;
     seekLiveScene(time: number, options?: { sceneName?: string; quality?: PreviewQuality; startPaused?: boolean; timelineDuration?: number; reuseOnly?: boolean }): Promise<CommandResult & { reused?: boolean }>;
     restartScene(options?: { sceneName?: string; quality?: PreviewQuality; startTime?: number; startPaused?: boolean; timelineDuration?: number }): Promise<CommandResult>;

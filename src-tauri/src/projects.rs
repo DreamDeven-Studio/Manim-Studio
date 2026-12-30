@@ -275,7 +275,7 @@ impl Studio {
             .unwrap_or("MainScene");
         Ok(
             json!({"ok":true,"config":self.config(),"content":content,"scenes":order,"defaultScene":default,"sceneAnalysis":meta["sceneAnalysis"],
-            "starter":meta["starter"],"storageIssue":self.storage_issue(),"lightRendering":self.light.load(std::sync::atomic::Ordering::Relaxed),
+            "starter":meta["starter"],"storageIssue":self.storage_issue(),
             "exports":self.exports(&p)?,"lastFrame":self.poster(&p)}),
         )
     }

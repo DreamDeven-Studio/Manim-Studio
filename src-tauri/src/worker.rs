@@ -4,7 +4,7 @@ use std::{
     io::{BufRead, BufReader, Read},
     os::unix::process::CommandExt,
     process::{Child, Command, ExitStatus, Stdio},
-    sync::{atomic::Ordering, OnceLock},
+    sync::OnceLock,
     thread,
     time::{Duration, Instant},
 };
@@ -235,13 +235,22 @@ impl Studio {
             .map(|dir| dir.join("venv/bin/python3"))
             .find(|p| p.is_file())
     }
-    pub(super) fn storage_issue_for(&self, light: bool) -> String {
-        // The OS temp directory and the project's data volume need not coincide.
+    fn rendering_space(&self) -> Space {
+        // The data and temporary directories may reside on different volumes.
         let volumes = [&self.home, &std::env::temp_dir()].map(|p| fs2::available_space(p).ok());
-        capacity_issue(volumes, light)
+        rendering_space(volumes)
+    }
+    pub(super) fn light_rendering(&self) -> bool {
+        self.rendering_space() != Space::Normal
     }
     pub(super) fn storage_issue(&self) -> String {
-        self.storage_issue_for(self.light.load(Ordering::Relaxed))
+        match self.rendering_space() {
+            Space::Blocked(free) => format!(
+                "磁盘剩余 {:.1} GiB，预览和导出需至少 4 GiB。",
+                free as f64 / 1073741824.
+            ),
+            _ => String::new(),
+        }
     }
     pub(super) fn command(&self, project: &Path, script: &str, kind: &str) -> Res<Command> {
         let python = self
@@ -563,7 +572,7 @@ impl Studio {
         thread::spawn(move || {
             let total = physical_memory();
             while let Some(host) = weak.upgrade() {
-                let light = host.light.load(Ordering::Relaxed);
+                let light = host.light_rendering();
                 let captured = {
                     let mut state = host.workers.lock().unwrap();
                     state
@@ -661,34 +670,35 @@ fn pressure_boundaries() {
     );
 }
 
-fn capacity_issue(volumes: [Option<u64>; 2], light: bool) -> String {
-    let limit = if light { 4 } else { 16 };
-    let task = if light {
-        "轻量渲染"
-    } else {
-        "预览和导出"
-    };
+#[derive(Debug, PartialEq)]
+enum Space {
+    Normal,
+    Constrained,
+    Blocked(u64),
+}
+
+fn rendering_space(volumes: [Option<u64>; 2]) -> Space {
     match volumes.into_iter().flatten().min() {
-        Some(free) if free < limit << 30 => format!(
-            "磁盘剩余 {:.1} GiB，{task}需至少 {limit} GiB。",
-            free as f64 / 1073741824.
-        ),
-        _ => String::new(),
+        Some(free) if free < 4 << 30 => Space::Blocked(free),
+        Some(free) if free >= 16 << 30 => Space::Normal,
+        _ => Space::Constrained,
     }
 }
 
 #[test]
 fn storage_limits() {
     let gb = 1_u64 << 30;
-    for light in [false, true] {
-        let threshold = if light { 4 * gb } else { 16 * gb };
-        assert!(capacity_issue([Some(threshold), Some(20 * gb)], light).is_empty());
-        assert!(!capacity_issue([Some(threshold - 1), Some(20 * gb)], light).is_empty());
-        assert!(!capacity_issue([Some(20 * gb), Some(threshold - 1)], light).is_empty());
-        assert!(!capacity_issue([None, Some(0)], light).is_empty());
+    for (free, expected) in [
+        (4 * gb - 1, Space::Blocked(4 * gb - 1)),
+        (4 * gb, Space::Constrained),
+        (16 * gb - 1, Space::Constrained),
+        (16 * gb, Space::Normal),
+    ] {
+        assert_eq!(rendering_space([Some(free), Some(20 * gb)]), expected);
+        assert_eq!(rendering_space([Some(20 * gb), Some(free)]), expected);
+        assert_eq!(rendering_space([None, Some(free)]), expected);
     }
-    assert!(!capacity_issue([Some(8 * gb), None], false).is_empty());
-    assert!(capacity_issue([Some(8 * gb), None], true).is_empty());
+    assert_eq!(rendering_space([None, None]), Space::Constrained);
 }
 
 #[test]

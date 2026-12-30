@@ -3,7 +3,7 @@ use super::*;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use std::{
     collections::HashMap,
-    sync::{atomic::Ordering, mpsc},
+    sync::mpsc,
     thread,
     time::{Duration, Instant},
 };
@@ -324,7 +324,7 @@ impl Studio {
                 project.join(".studio/live-control.json.dependencies.json"),
             )
             .env("MANIM_STUDIO_START_TIME", start.to_string());
-        if self.light.load(Ordering::Relaxed) {
+        if self.light_rendering() {
             cmd.env("MANIM_STUDIO_PREVIEW_FPS", "30");
         }
         if let Some((_, ready)) = work {

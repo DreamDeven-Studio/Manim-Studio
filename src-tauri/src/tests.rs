@@ -18,7 +18,6 @@ fn fixture() -> Fixture {
         }),
     )
     .unwrap();
-    s.light.store(true, std::sync::atomic::Ordering::Relaxed);
     (tmp, s, rx)
 }
 #[test]

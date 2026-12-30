@@ -2,7 +2,6 @@ use super::*;
 use live::quality_flag;
 use std::{
     process::{Command, Stdio},
-    sync::atomic::Ordering,
     thread,
     time::{Duration, Instant},
 };
@@ -359,8 +358,7 @@ impl Studio {
             return Ok(V::Null);
         }
         if self.jobs.active("export")
-            || truth(&a[2]["background"])
-                && (self.jobs.active("live") || self.light.load(Ordering::Relaxed))
+            || truth(&a[2]["background"]) && (self.jobs.active("live") || self.light_rendering())
         {
             return Ok(json!({"ok":true,"deferred":true}));
         }
