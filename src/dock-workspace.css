@@ -1,4 +1,4 @@
-.app-shell:has(>.dock-workspace){grid-template-rows:35px minmax(0,1fr)!important}
+.app-shell:has(>.dock-workspace){grid-template-rows:auto minmax(0,1fr)!important}
 .dock-workspace{display:flex;min-height:0;min-width:0;grid-row:2;overflow:hidden;background:#1c1c1c;color:#bbb}
 .dock-workspace button{font-family:inherit;color:inherit;cursor:pointer}
 .dock-rail{width:45px;flex:0 0 45px;display:flex;flex-direction:column;border-right:1px solid #303030;overflow-y:auto}

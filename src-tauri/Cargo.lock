@@ -1999,12 +1999,15 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "manim-studio-rs"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 dependencies = [
  "base64 0.22.1",
+ "block2",
  "chrono",
  "fs2",
  "libc",
+ "objc2",
+ "objc2-app-kit",
  "regex",
  "reqwest 0.12.28",
  "rfd",

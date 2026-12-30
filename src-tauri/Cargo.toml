@@ -1,6 +1,6 @@
 [package]
 name = "manim-studio-rs"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.2"
 edition = "2021"
 license-file = "../LICENSE"
 
@@ -24,6 +24,9 @@ tokio = { version = "1", features = ["rt","time"] }
 url = "2"
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = {version="0.3",default-features=false,features=["NSApplication","NSWindow","NSMenu","NSMenuItem","NSButton","NSView","NSEvent","NSScreen","block2"]}
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]

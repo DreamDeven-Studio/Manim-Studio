@@ -1576,7 +1576,12 @@ button { color: inherit; }
 :root[data-platform="darwin"] .titlebar {
   height: 44px;
   min-height: 44px;
-  padding: 0 12px 0 92px;
+  padding: 0 12px 0 86px;
+  zoom: var(--window-scale, 1);
+  background: #181818;
+  border-bottom: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 :root[data-platform="darwin"] .brand { min-width: 0; flex-shrink: 1; }
 :root[data-platform="darwin"] .brand > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1596,8 +1601,8 @@ button { color: inherit; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
-:root[data-platform="darwin"] .app-shell { grid-template-rows: 44px minmax(0,1fr) auto auto 0px; }
-:root[data-platform="darwin"] .app-shell.preview-focus-mode { grid-template-rows: 44px minmax(0,1fr); }
+:root[data-platform="darwin"] .app-shell { grid-template-rows: auto minmax(0,1fr) auto auto 0px; }
+:root[data-platform="darwin"] .app-shell.preview-focus-mode { grid-template-rows: auto minmax(0,1fr); }
 :root[data-platform="darwin"] .modal-backdrop > :not(.shortcuts-dialog) {
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);

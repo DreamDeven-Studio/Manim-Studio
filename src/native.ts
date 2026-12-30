@@ -123,7 +123,17 @@ async function input(data:any) {
   try{while(inputQueue.length)await invoke('mac-input',inputQueue.splice(0))}
   finally{sending=false}
 }
+// AppKit positions traffic lights in points, independently of WKWebView zoom.
+function syncTitlebar(scale:number) {
+  document.documentElement.style.setProperty('--window-scale',String(1 / (scale || 1)));
+}
+methods.setUiZoom=async (factor:number)=>{
+  const applied=await invoke('set-ui-zoom',factor);
+  syncTitlebar(applied);
+  return applied;
+};
 async function start(){
+  syncTitlebar((await invoke('get-config')).uiZoom);
   await host.event.listen('studio',({payload:[key,data]})=>emit(key.replace(/^studio:/,''),data));
   const lang=await invoke('language',null,navigator.languages);
   Object.assign(window,{

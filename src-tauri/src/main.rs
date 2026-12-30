@@ -1,3 +1,4 @@
+mod tiling;
 use manim_studio_rs::{Res, Studio};
 use serde_json::{json, Value as V};
 use std::{
@@ -74,6 +75,10 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .separator()
         .close_window_with_text(tr("关闭窗口"))
         .build()?;
+    let speech = SubmenuBuilder::new(app, tr("语音"))
+        .text("startSpeaking", tr("开始朗读"))
+        .text("stopSpeaking", tr("停止朗读"))
+        .build()?;
     let edit = SubmenuBuilder::new(app, tr("编辑"))
         .text("undo", tr("撤销"))
         .text("redo", tr("重做"))
@@ -82,6 +87,8 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .copy_with_text(tr("复制"))
         .paste_with_text(tr("粘贴"))
         .select_all_with_text(tr("全选"))
+        .separator()
+        .item(&speech)
         .build()?;
     let view = SubmenuBuilder::new(app, tr("视图"))
         .text("toggleTimeline", tr("显示 / 隐藏时间线"))
@@ -99,13 +106,18 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .text("startPreview", tr("从播放头实时预览"))
         .text("stopPreview", tr("停止预览"))
         .separator()
+        .text("focusLive", tr("专注实时预览"))
+        .separator()
         .text("insertKeyframe", tr("插入变换关键帧"))
         .build()?;
     let window = SubmenuBuilder::new(app, tr("窗口"))
         .minimize_with_text(tr("最小化"))
         .maximize_with_text(tr("缩放窗口"))
+        .separator()
+        .bring_all_to_front_with_text(tr("前置全部窗口"))
         .build()?;
     let help = SubmenuBuilder::new(app, tr("帮助"))
+        .text("shortcutHelp", tr("快捷键设置…"))
         .text("docs", tr("ManimGL 使用文档"))
         .text("setup", tr("准备动画运行环境"))
         .build()?;
@@ -114,6 +126,10 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
             .items(&[&main, &file, &edit, &view, &animation, &window, &help])
             .build()?,
     )?;
+    // AppKit inserts the system tiling commands and their Fn-Control
+    // equivalents into this specific submenu. Rebind on language changes.
+    window.set_as_windows_menu_for_nsapp()?;
+    help.set_as_help_menu_for_nsapp()?;
     Ok(())
 }
 fn request_close(w: &WebviewWindow) {
@@ -155,6 +171,74 @@ fn request_close(w: &WebviewWindow) {
     d.approved.store(true, Ordering::Release);
     let _ = w.close();
 }
+// Read the actual AppKit menu and geometry without activating a window
+// or forwarding synthetic shortcuts to the user's desktop.
+#[tauri::command]
+fn inspect_window(
+    window: WebviewWindow,
+    doc: State<'_, Document>,
+    arrow: Option<u16>,
+) -> Result<V, String> {
+    use objc2_app_kit::{
+        NSApplication, NSMenu, NSWindow, NSWindowButton, NSWindowStyleMask, NSWindowTitleVisibility,
+    };
+    if !doc.qa {
+        return Err("Background checks only".into());
+    }
+    let mtm = objc2::MainThreadMarker::new().ok_or("AppKit requires main thread")?;
+    let app = NSApplication::sharedApplication(mtm);
+    let ptr = window.ns_window().map_err(|e| e.to_string())?;
+    // The main-thread window handle owns this NSWindow for the synchronous call.
+    let native = unsafe { &*ptr.cast::<NSWindow>() };
+    if let Some(key) = arrow {
+        use objc2_app_kit::NSEventModifierFlags as F;
+        if native.isVisible() || !tiling::apply(native, key, F::Control | F::Function, true) {
+            return Err("Hidden window tiling failed".into());
+        }
+    }
+    let work = native.screen().ok_or("Missing screen")?.visibleFrame();
+    let frame = native.frame();
+    let mut buttons = Vec::new();
+    for kind in [
+        NSWindowButton::CloseButton,
+        NSWindowButton::MiniaturizeButton,
+        NSWindowButton::ZoomButton,
+    ] {
+        let button = native
+            .standardWindowButton(kind)
+            .ok_or("Missing window control")?;
+        let rect = button.convertRect_toView(button.bounds(), None);
+        buttons.push(json!([
+            rect.origin.x,
+            frame.size.height - rect.origin.y - rect.size.height,
+            rect.size.width,
+            rect.size.height
+        ]));
+    }
+    fn collect(menu: &NSMenu, items: &mut Vec<V>) {
+        for item in menu.itemArray().iter() {
+            if let Some(sub) = item.submenu() {
+                collect(&sub, items);
+            } else if let Some(action) = item.action() {
+                items.push(json!([
+                    item.title().to_string(),
+                    action.to_string(),
+                    item.keyEquivalent().to_string(),
+                    item.keyEquivalentModifierMask().bits()
+                ]));
+            }
+        }
+    }
+    let mut items = Vec::new();
+    let menu = app.windowsMenu().ok_or("Missing native Window menu")?;
+    collect(&menu, &mut items);
+    Ok(
+        json!({"origin":[frame.origin.x,frame.origin.y],"work":[work.origin.x,work.origin.y,work.size.width,work.size.height],"items":items,"lights":buttons,"size":[frame.size.width,frame.size.height],
+        "overlay":native.titleVisibility()==NSWindowTitleVisibility::Hidden && native.titlebarAppearsTransparent() && native.styleMask().contains(NSWindowStyleMask::FullSizeContentView),
+        "resizable":native.styleMask().contains(NSWindowStyleMask::Resizable),"visible":native.isVisible()}),
+    )
+}
+
 #[tauri::command]
 async fn dispatch(
     window: WebviewWindow,
@@ -174,9 +258,10 @@ async fn dispatch(
     let x = &args[0];
     match op.as_str() {
         "qa-resize" if doc.qa => {
-            let width = x.as_u64().unwrap_or(1320).clamp(740, 1320);
+            let width = x.as_u64().unwrap_or(1320).clamp(600, 1470);
+            let height = args[1].as_u64().unwrap_or(820).clamp(360, 900);
             window
-                .set_size(tauri::LogicalSize::new(width as f64, 820.))
+                .set_size(tauri::LogicalSize::new(width as f64, height as f64))
                 .map_err(|e| e.to_string())?;
             return Ok(ok);
         }
@@ -318,7 +403,7 @@ async fn dispatch(
             if op == "set-ui-zoom" {
                 window.set_zoom(host.zoom()).map_err(|e| e.to_string())?
             }
-            if op == "language" && !doc.qa {
+            if op == "language" {
                 menu(
                     window.app_handle(),
                     v["language"].as_str().unwrap_or("zh-Hans"),
@@ -399,7 +484,7 @@ fn main() -> Res<()> {
             let media = ctx.app_handle().state::<Arc<Studio>>().media.clone();
             tauri::async_runtime::spawn_blocking(move || responder.respond(media.serve(request)));
         })
-        .invoke_handler(tauri::generate_handler![dispatch])
+        .invoke_handler(tauri::generate_handler![dispatch, inspect_window])
         .setup(move |app| {
             let runtime = app.path().resource_dir()?.join("runtime");
             let handle = app.handle().clone();
@@ -432,6 +517,7 @@ fn main() -> Res<()> {
             app.manage(s);
             let w = app.get_webview_window("main").ok_or("缺少窗口")?;
             w.set_zoom(zoom)?;
+            tiling::install(&w)?;
             let window = w.clone();
             w.on_window_event(move |event| {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -467,6 +553,32 @@ fn main() -> Res<()> {
                 return;
             }
             match key {
+                "startSpeaking" | "stopSpeaking" => {
+                    let start = key == "startSpeaking";
+                    let _ = app.run_on_main_thread(move || {
+                        if let Some(mtm) = objc2::MainThreadMarker::new() {
+                            let action = if start {
+                                objc2::sel!(startSpeaking:)
+                            } else {
+                                objc2::sel!(stopSpeaking:)
+                            };
+                            // Standard one-argument Cocoa responder actions. The
+                            // active text view owns the selection and speech.
+                            unsafe {
+                                objc2_app_kit::NSApplication::sharedApplication(mtm)
+                                    .sendAction_to_from(action, None, None);
+                            }
+                        }
+                    });
+                }
+                "focusLive" | "shortcutHelp" => {
+                    let command = if key == "focusLive" {
+                        "focusPreview"
+                    } else {
+                        "openShortcuts"
+                    };
+                    let _ = w.emit("studio", ("menu-command", command));
+                }
                 "quitStudio" => {
                     let _ = w.close();
                 }

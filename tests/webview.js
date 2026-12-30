@@ -24,6 +24,41 @@
    host.onLog(message=>{
      if(/(增量|内存达到|磁盘空间不足|渲染失败|该任务仍在|资源不足|已停止占用|内存增长|低于渲染|内存上限)/.test(message))void report({log:String(message).slice(-160)});
    });
+   const inspect=(arrow=null)=>window.__TAURI__.core.invoke('inspect_window',{arrow});
+   const header=async (scale,tag)=>{
+     const native=await inspect();
+     const title=$('.titlebar'), brand=$('.brand-mark'), right=$('.titlebar-actions');
+     const lights=native.lights, center=lights[0][1]+lights[0][3]/2;
+     const top=title.getBoundingClientRect(),icon=brand.getBoundingClientRect();
+     const row=$('.dock-workspace')||$('.project-home');
+     await report({titleCheck:tag,scale,lights,bar:rect(title),logo:rect(brand),tools:rect(right),
+       next:rect(row),overlay:native.overlay,size:native.size});
+     check(native.overlay&&native.resizable&&!native.visible,'native overlay or activation');
+     check(title.dataset.tauriDragRegion==='deep','missing drag area');
+     check(icon.left*scale>lights[2][0]+lights[2][2]+3,'brand overlaps traffic lights');
+     check(Math.abs((icon.y+icon.height/2)*scale-center)<=3,'controls off center '+center);
+     check(Math.abs(top.height*scale-44)<=2 && Math.abs(top.bottom-row.getBoundingClientRect().top)<2,'header overlaps workspace');
+     check(right.getBoundingClientRect().right<=innerWidth+1,'titlebar clipped');
+     check(native.items.some(item=>item[1]==='performMiniaturize:')&&native.items.some(item=>item[1]==='performZoom:'),'native window menu');
+   };
+   const halfWindow=async key=>{
+     const state=await inspect(key);
+     const [x,y,w,h]=state.work;
+     const [a,b]=[Math.floor(w/2),Math.floor(h/2)];
+     const target=({123:[x,y,a,h],124:[x+a,y,w-a,h],125:[x,y,w,b],126:[x,y+b,w,h-b]})[key];
+     const got=[...state.origin,...state.size];
+     await report({tile:key,got,target});
+     check(got.every((n,i)=>Math.abs(n-target[i])<2),'native half size '+key);
+     await wait(()=>Math.abs(innerWidth-got[2])<2 && Math.abs(innerHeight-got[3])<2);
+     await sleep(240);
+   };
+   await report({windowMenu:(await inspect()).items});
+   await header(1,'home');
+   for(const key of [123,124,125,126]){
+     await halfWindow(key);
+     await header(1,'tiled home');
+   }
+   await call('qa-resize',1320);await sleep(300);
    const photos=all('.project-thumb > img');
    await report({lang:document.documentElement.lang,imgs:photos.map(el=>el.naturalWidth),w:innerWidth});
    check(photos.length===8&&photos.every(i=>i.naturalWidth>0),'thumbnail');
@@ -59,8 +94,14 @@
        host.listProjects=()=>Promise.reject(new Error('QA temporary error'));reload();await wait(()=>$('.project-result-count button'));
        answer(read);await sleep(130);check(!!$('.project-result-count button'),'obsolete load overwrote failure');compare(state(),base,'failure shift');
        host.listProjects=native;$('.project-result-count button').click();await wait(()=>!$('.project-result-count button'));compare(state(),base,'retry shift');
-       reload({...read,trash:Array.from({length:1234},(_,i)=>({name:'test',id:String(i)}))});await wait(()=>$('.project-trash-count'));
-       compare(state(),base,'count shift');reload(read);await wait(()=>!$('.project-trash-count'));compare(state(),base,'empty count');
+       // Keep the periodic refresh in sync with the simulated count.
+       const counted={...read,trash:Array.from({length:1234},(_,i)=>({name:'test',id:String(i)}))};
+       host.listProjects=async()=>counted;
+       try {
+         reload(counted);await wait(()=>$('.project-trash-count'));
+         compare(state(),base,'count shift');
+       } finally {host.listProjects=native;}
+       reload(read);await wait(()=>!$('.project-trash-count'));compare(state(),base,'empty count');
      }
      check(document.documentElement.scrollWidth<=innerWidth+1,'homepage overflow');
      await report({lang,w,toolbar:base,empty:blank});
@@ -80,6 +121,13 @@
    const canvas=$('.mac-live-preview');const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
    check(pixels.some((v,i)=>i%4===0&&v>90),'blank live preview');
    await wait(()=>!$('.mac-live-surface').hidden);
+   for(const key of [123,126]){
+     await halfWindow(key);
+     await header(1,'tiled editor');
+     const frame=rect($('.viewport'));
+     check(frame[2]>60&&frame[3]>34,'preview at half size');
+   }
+   await call('qa-resize',1320);await sleep(380);
    const q=$('.preview-quality');const before=rect(q);q.click();await sleep(120);
    check(all('[role="option"]').length>=4,'quality choices');document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));check(JSON.stringify(rect(q))===JSON.stringify(before),'quality moved');
    await report({frame:canvas.dataset.frameSequence,pixels:[canvas.width,canvas.height],gizmo:rect($('.gizmo-center')),quality:before});
@@ -105,8 +153,8 @@
            'canvas not fitted '+JSON.stringify([rect($('.viewport')),rect($('.viewport-slot')),expectedWidth]));
    };
    const saved=rect($('.viewport'));
-   for(const zoom of [1.6,1]){
-     await host.setUiZoom(zoom);await sleep(600);
+   for(const zoom of [0.8,1.6,1]){
+     await host.setUiZoom(zoom);await sleep(600);await header(zoom,'editor');
      for(const wide of [false,true,false,true,false]){
         if(wide!==!!$('.preview-focus-mode'))$('.focus-preview-button').click();
         await wait(()=>!!$('.preview-focus-mode')===wide);

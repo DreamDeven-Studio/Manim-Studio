@@ -41,7 +41,7 @@ with open(sys.argv[1],"wb") as f:
         CFBundleName=config["productName"], CFBundleDisplayName=config["productName"],
         CFBundleExecutable="manim-studio-rs", CFBundleIdentifier=config["identifier"],
         CFBundleInfoDictionaryVersion="6.0", CFBundlePackageType="APPL",
-        CFBundleShortVersionString=version.split("-")[0], CFBundleVersion="20001",
+        CFBundleShortVersionString=version.split("-")[0], CFBundleVersion="20002",
         CFBundleIconFile="ManimStudio.icns", LSMinimumSystemVersion=config["bundle"]["macOS"]["minimumSystemVersion"],
         NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
         NSHumanReadableCopyright="© 2026 DreamDeven-Studio", CFBundleDevelopmentRegion="zh-Hans",
