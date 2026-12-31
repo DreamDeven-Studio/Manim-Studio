@@ -6,9 +6,11 @@
 
 ![积木运镜示例](public/starters/camera.png)
 
-## Windows x64
+## 下载安装
 
-[下载 Windows 便携测试版](https://github.com/DreamDeven-Studio/Manim-Studio/archive/refs/heads/rust-v2-windows.zip) · [安装、运行环境与验证范围](WINDOWS.md)
+[Windows x64 安装程序](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-windows-x64-setup.exe) · [Mac Apple 芯片安装镜像](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-mac-arm64.dmg) · [发布说明与校验文件](https://github.com/DreamDeven-Studio/Manim-Studio/releases/tag/v2.0.0-alpha.3)
+
+Windows 双击安装程序，按当前用户安装。[运行环境与验证范围](WINDOWS.md)。Mac 打开 DMG，将应用拖入 Applications。此预发布版未做 Windows 代码签名或 Apple 公证，系统可能提示或阻止运行。安装包包含编辑器，渲染环境需另行准备。
 
 两端共用项目库界面、代码编辑器、时间线和预览组件。系统窗口按钮与快捷键按平台适配。本机工程各自保存。
 
