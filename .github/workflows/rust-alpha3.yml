@@ -1,0 +1,117 @@
+name: Package Rust alpha 3
+on:
+  push:
+    branches: [rust-v2]
+    paths: [.github/workflows/rust-alpha3.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'DreamDeven-Studio/Manim-Studio'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify immutable builds and create native installers
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          mkdir assets mac
+          curl -fsSL --retry 3 https://codeload.github.com/DreamDeven-Studio/Manim-Studio/zip/8a6fcae6618ce8d21b28178d999d2c33c4fa0727 -o win.zip
+          curl -fsSL --retry 3 https://codeload.github.com/DreamDeven-Studio/Manim-Studio/zip/831a502864a2347dd9868e1aa7ebc1a3f4c370cd -o mac.zip
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib,io
+          with ZipFile('win.zip') as z:
+              assert z.comment==b'8a6fcae6618ce8d21b28178d999d2c33c4fa0727'
+              data=b''.join(z.read(p) for p in sorted(z.namelist()) if '/parts/studio.' in p)
+          assert hashlib.sha256(data).hexdigest()=='0fbc74a7a2ad9827809f8a488e2144aed94a0f7ec01620d3771f9b0b903f8c45'
+          with ZipFile(io.BytesIO(data)) as z:
+              z.extractall('windows')
+          with open('remove.nsh','w') as f:
+              root=Path('windows')
+              for p in sorted(root.rglob('*'), reverse=True):
+                  path=str(p.relative_to(root)).replace('/',chr(92))
+                  print(('RMDir' if p.is_dir() else 'Delete')+' "$INSTDIR\\'+path+'"',file=f)
+          with ZipFile('mac.zip') as z:
+              data=b''.join(z.read(p) for p in sorted(z.namelist()) if '/parts/Manim-Studio-Rust-' in p)
+          assert hashlib.sha256(data).hexdigest()=='a5825ed474f40f36cb45c6f7f2e2852cf7345b0adee73dc9ed136c8f48667916'
+          Path('app.zip').write_bytes(data)
+          PY
+          ditto -x -k app.zip mac
+          codesign --verify --deep --strict 'mac/Manim Studio Rust.app'
+          ln -s /Applications mac/Applications
+          hdiutil create -quiet -srcfolder mac -format UDZO -volname 'Manim Studio Rust' assets/Manim-Studio-Rust-2.0.0-alpha.3-mac-arm64.dmg
+          hdiutil verify assets/*.dmg
+          brew install makensis
+          cat > windows.nsi <<'NSI'
+          Unicode true
+          Name "Manim Studio Rust 2.0.0-alpha.3"
+          OutFile "assets/Manim-Studio-Rust-2.0.0-alpha.3-windows-x64-setup.exe"
+          RequestExecutionLevel user
+          InstallDir "$LOCALAPPDATA\Programs\Manim Studio Rust"
+          SetCompressor /SOLID lzma
+          !include "MUI2.nsh"
+          !include "x64.nsh"
+          !insertmacro MUI_PAGE_WELCOME
+          !insertmacro MUI_PAGE_INSTFILES
+          !insertmacro MUI_PAGE_FINISH
+          !insertmacro MUI_UNPAGE_CONFIRM
+          !insertmacro MUI_UNPAGE_INSTFILES
+          !insertmacro MUI_LANGUAGE "SimpChinese"
+          !insertmacro MUI_LANGUAGE "English"
+          !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ManimStudioRust"
+          Function .onInit
+            ${IfNot} ${RunningX64}
+              MessageBox MB_ICONSTOP "Windows x64 required."
+              Abort
+            ${EndIf}
+          FunctionEnd
+          Section
+            SetShellVarContext current
+            SetOutPath "$INSTDIR"
+            File /r "windows/*"
+            WriteUninstaller "$INSTDIR\Uninstall.exe"
+            CreateShortcut "$SMPROGRAMS\Manim Studio Rust.lnk" "$INSTDIR\Manim Studio Rust.exe"
+            CreateShortcut "$DESKTOP\Manim Studio Rust.lnk" "$INSTDIR\Manim Studio Rust.exe"
+            WriteRegStr HKCU "${KEY}" "DisplayName" "Manim Studio Rust"
+            WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.0.0-alpha.3"
+            WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Manim Studio Rust.exe"
+            WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+          SectionEnd
+          Section "Uninstall"
+            SetShellVarContext current
+            Delete "$SMPROGRAMS\Manim Studio Rust.lnk"
+            Delete "$DESKTOP\Manim Studio Rust.lnk"
+            !include "remove.nsh"
+            Delete "$INSTDIR\Uninstall.exe"
+            RMDir "$INSTDIR"
+            DeleteRegKey HKCU "${KEY}"
+          SectionEnd
+          NSI
+          makensis -V2 windows.nsi
+          (cd assets && shasum -a 256 *.exe *.dmg > SHA256SUMS.txt)
+          cat > notes.md <<'NOTES'
+          ## Manim Studio Rust 2.0.0-alpha.3
+          
+          在下方 Assets 选择与你的电脑对应的安装包。无需合并分卷或下载源码。
+          
+          - **Windows 10/11 x64**　下载以 `windows-x64-setup.exe` 结尾的文件并运行。按当前用户安装，需要 Microsoft Edge WebView2 Runtime。
+          - **Mac（Apple 芯片，macOS 13 或更高）**　下载以 `mac-arm64.dmg` 结尾的文件，打开后将应用拖到 Applications。
+          
+          两端共用项目库、代码编辑器、预览区和时间线的布局。项目保存在各自电脑上。旧版可通过文件菜单导入工程副本。
+          
+          ### 安装与渲染
+          
+          这是预发布测试版。Windows 安装程序未签名，Mac 应用仅有本地签名、未经 Apple 公证。操作系统可能显示安全提示或阻止启动。Windows 版经过交叉编译和模拟界面检查，尚未在 Windows 真机完成安装及渲染验证。
+          
+          安装包包含编辑器。渲染需要 Python 3.11、FFmpeg 和 FFprobe。Mac 另需 Pango 和 pkg-config。在帮助菜单中选择「准备动画运行环境」。CE 和公式工具需单独配置。
+          
+          [Windows 使用说明](https://github.com/DreamDeven-Studio/Manim-Studio/blob/730a2b685745bc9ac4084c3411a9a4c00ae5438c/WINDOWS.md) · [Mac 使用说明](https://github.com/DreamDeven-Studio/Manim-Studio/blob/730a2b685745bc9ac4084c3411a9a4c00ae5438c/README.md)
+          NOTES
+      - name: Attach both installers to one prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.0-alpha.3 assets/* --repo DreamDeven-Studio/Manim-Studio --prerelease --target 730a2b685745bc9ac4084c3411a9a4c00ae5438c --title 'Manim Studio Rust 2.0.0-alpha.3 · Windows & macOS' --notes-file notes.md
