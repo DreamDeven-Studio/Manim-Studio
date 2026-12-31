@@ -1,6 +1,8 @@
 # Manim Studio Rust · Windows x64 测试版
 
-[下载 Windows 便携版](https://github.com/DreamDeven-Studio/Manim-Studio/archive/refs/heads/rust-v2-windows.zip)。先解压整个下载包，在解压目录双击 Restore.cmd。脚本只在当前目录合并分卷、校验 SHA-256 并解压。打开 Manim Studio Rust 文件夹，运行 Manim Studio Rust.exe。保留同目录的 WebView2Loader.dll 和 runtime。此测试包未签名。
+[Windows x64 安装程序](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-windows-x64-setup.exe)。双击下载的 EXE，安装后从开始菜单或桌面打开 Manim Studio Rust。卸载不会删除项目库。此测试包未签名，尚未在 Windows 真机完成安装验证。
+
+如需免安装版本，可使用[便携版](https://github.com/DreamDeven-Studio/Manim-Studio/archive/refs/heads/rust-v2-windows.zip)。只有便携版需要解压后运行 Restore.cmd。
 
 ## 首次运行
 
