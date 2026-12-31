@@ -1,3 +1,4 @@
+import { Menu as WindowMenu, Minus as WindowMin, Square as WindowMax, X as WindowClose } from "lucide-react";
 import { ui, applyLanguage, message as uiMessage } from "./i18n";
 import {SceneStarter, starterTitle, starterKeys, sampleForSource} from "./SceneStarter";
 import MacCameraGizmo from "./MacCameraGizmo";
@@ -3299,7 +3300,7 @@ function App() {
     return { ok: result.ok && (codeRef.current === source || codeRef.current === result.content) };
   }), [selectedScene, playhead, code, savedCode]);
   const studioScrub = useScrubPreview(React, {project: config.projectName, scene: selectedScene, source: code, dirty, paused: scenePaused, enabled: view === "studio" && !exporting && !community, hybrid: hybridSeeking, keys: objectKeyframes, font: config.videoFont, onPreview: setHybridSeeking});
-  const macLive = useMacPreview(config.projectName, selectedScene, IS_MAC && view === "studio" && sceneRunning && !exporting && !community);
+  const macLive = useMacPreview(config.projectName, selectedScene, view === "studio" && sceneRunning && !exporting && !community);
   const replacementFrameReady = Boolean(exactFrameUrl) || studioScrub.hasFrame;
   useEffect(() => {
     // A seek request alone must never hide the only displayable surface.
@@ -4693,14 +4694,20 @@ function App() {
     <div className={`app-shell ${previewFocus ? "preview-focus-mode" : ""}`}>
       <StudioTooltips />
       <UpdateNotice isBlocked={() => codeRef.current !== savedCode || Boolean(proposal) || modalOpen || projectBusy || aiBusy || reviewBusy || exporting || sceneRunning || proxyRendering || timelineDragActiveRef.current} />
-      <header className="titlebar" data-tauri-drag-region="deep"><div className="brand"><img draggable={false} className="brand-mark" src="./manim-v2.png" alt="" /><span>Manim Studio</span>{!IS_MAC && <span className="version">1.0.20</span>}</div><div className="titlebar-actions">
+      <header className="titlebar" data-tauri-drag-region="deep">{!IS_MAC && <button className="win-menu" aria-label="Menu" onClick={()=>void window.studioWindowAction("menu")}><WindowMenu size={17}/></button>}<div className="brand"><img draggable={false} className="brand-mark" src="./manim-v2.png" alt="" /><span>Manim Studio</span></div><div className="titlebar-actions">
           {view === "studio" && <button className="icon-button" title={ui("返回项目")} disabled={exporting || filmActivity || aiBusy || reviewBusy || projectBusy} onClick={returnToProjects}><ArrowLeft size={17} /></button>}
           {view === "studio" && <button className="icon-button" title={ui(community ? "此工具只适用于 ManimGL 工程。" : "导入 GeoGebra 文件（.ggb）")} aria-label={ui("导入 GeoGebra 文件（.ggb）")} disabled={community || projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={importGgb}><FileUp size={17} /></button>}
           {view === "studio" && <button className="icon-button" title={ui(community ? "此工具只适用于 ManimGL 工程。" : "导入 Blender 动画")} aria-label={ui("导入 Blender 动画")} disabled={community || projectBusy || exporting || aiBusy || reviewBusy || Boolean(proposal)} onClick={() => setBlenderImportOpen(true)}><FileVideo size={17} /></button>}
           {view === "studio" && <button className="icon-button" title={ui("打开项目文件夹")} onClick={() => window.studio.openProject()}><FolderOpen size={17} /></button>}
           <button className="icon-button" title={ui("快捷键设置")} onClick={() => setShortcutsOpen(true)}><Keyboard size={17} /></button>
           <button className="icon-button" title={ui("设置")} onClick={() => setSettingsOpen(true)}><Settings size={17} /></button>
-        </div></header>
+        </div>
+        {!IS_MAC && <div className="win-controls">
+          <button aria-label={ui("最小化")} onClick={()=>void window.studioWindowAction("minimize")}><WindowMin size={15}/></button>
+          <button aria-label={ui("缩放窗口")} onClick={()=>void window.studioWindowAction("maximize")}><WindowMax size={12}/></button>
+          <button aria-label={ui("关闭窗口")} onClick={()=>void window.studioWindowAction("close")}><WindowClose size={16}/></button>
+        </div>}
+      </header>
 
       {view === "projects" ? (
         <main className="project-home" ref={projectHome}>
@@ -4967,7 +4974,7 @@ preview:<section className={community ? "preview-panel panel community-preview" 
                       <span role="status" title={proxyStatus}>{proxyRendering ? ui("正在生成视频预览…") : ui("Manim CE · 在导出面板中添加旁白")}</span>
                     </div>)}
                   <div className="mac-live-surface" hidden={!macLive.ready || hybridSeeking || replaySession}>{macLive.element}</div>
-                  {IS_MAC && <MacCameraGizmo hidden={!macLive.ready || hybridSeeking || Boolean(replaySession) || exporting} onView={view => void setStandardCameraView(view)} />}
+                  {<MacCameraGizmo hidden={!macLive.ready || hybridSeeking || Boolean(replaySession) || exporting} onView={view => void setStandardCameraView(view)} />}
                   {studioScrub.element}
                   {storageWarning && !sceneRunning && !exporting && <div className="storage-rest" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
                     <div>
@@ -4980,8 +4987,8 @@ preview:<section className={community ? "preview-panel panel community-preview" 
                       </div>
                     </div>
                   </div>}
-                  {!community && IS_MAC && !storageWarning && !macLive.ready && lastFrame && !hybridSeeking && !replaySession && <img className="last-frame" src={lastFrame} alt={ui("上次渲染的场景画面")} draggable={false} />}
-                  {!community && IS_MAC && !storageWarning && !macLive.ready && !hybridSeeking && !replaySession && !exporting && !/失败|错误/.test(previewMessage) && <div className={lastFrame ? "mac-preview-caption" : "viewport-message mac-preview-message"}>
+                  {!community && !storageWarning && !macLive.ready && lastFrame && !hybridSeeking && !replaySession && <img className="last-frame" src={lastFrame} alt={ui("上次渲染的场景画面")} draggable={false} />}
+                  {!community && !storageWarning && !macLive.ready && !hybridSeeking && !replaySession && !exporting && !/失败|错误/.test(previewMessage) && <div className={lastFrame ? "mac-preview-caption" : "viewport-message mac-preview-message"}>
                     {lastFrame ? <span>{ui("上次渲染 · 启动后可直接交互")}</span> : <>
                       <div className="preview-glyph"><Video size={22} /></div>
                       <strong>{sceneModel.objects.length ? ui("交互预览") : ui("从第一个对象开始")}</strong>

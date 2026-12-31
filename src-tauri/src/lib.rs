@@ -24,6 +24,8 @@ mod migration;
 mod projects;
 mod recovery;
 mod render;
+#[cfg(windows)]
+mod windows;
 mod worker;
 pub type Res<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 pub type Sink = Arc<dyn Fn(&str, V) + Send + Sync>;

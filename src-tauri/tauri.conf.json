@@ -28,7 +28,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self' tauri:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost studio-preview: data: blob:; img-src 'self' tauri: data: blob: studio-preview:; font-src 'self' data: studio-preview:; media-src 'self' blob: studio-preview: data:; style-src 'self' 'unsafe-inline'; script-src 'self' blob:; worker-src 'self' blob: data:; frame-src 'self' tauri:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      "csp": "default-src 'self' tauri:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost studio-preview: http://studio-preview.localhost data: blob:; img-src 'self' tauri: data: blob: studio-preview: http://studio-preview.localhost; font-src 'self' data: studio-preview: http://studio-preview.localhost; media-src 'self' blob: studio-preview: http://studio-preview.localhost data:; style-src 'self' 'unsafe-inline'; script-src 'self' blob:; worker-src 'self' blob: data:; frame-src 'self' tauri:; object-src 'none'; base-uri 'none'; form-action 'none'"
     }
   },
   "bundle": {
@@ -37,6 +37,7 @@
       "app"
     ],
     "icon": [
+      "icons/icon.ico",
       "icons/icon.png",
       "icons/icon.icns"
     ],

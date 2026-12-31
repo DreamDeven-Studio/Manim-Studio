@@ -21,15 +21,21 @@ impl Studio {
             "import-library" => dialog
                 .set_title("选择旧版 Manim Studio 的项目库目录")
                 .set_directory(
-                    PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-                        .join("Documents/Manim Studio Projects"),
+                    PathBuf::from(
+                        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                            .unwrap_or_default(),
+                    )
+                    .join("Documents/Manim Studio Projects"),
                 )
                 .pick_folder(),
             "import-existing" => dialog
                 .set_title("选择含有 scene.py 的工程文件夹")
                 .set_directory(
-                    PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-                        .join("Documents/Manim Studio Projects"),
+                    PathBuf::from(
+                        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                            .unwrap_or_default(),
+                    )
+                    .join("Documents/Manim Studio Projects"),
                 )
                 .pick_folder(),
             "import-source" => dialog

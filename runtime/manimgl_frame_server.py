@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import studio_frame_channel as _channel
+_channel.connect("STUDIO_BINARY_FD")
+
 import gc
 import inspect
 import json
@@ -423,7 +426,7 @@ def send_packet(payload):
     for part in (struct.pack(">I", len(payload)), payload):
         view = memoryview(part)
         while view:
-            view = view[os.write(fd, view):]
+            view = view[_channel.write(fd, view):]
 
 
 def render_frame(request: dict) -> dict:

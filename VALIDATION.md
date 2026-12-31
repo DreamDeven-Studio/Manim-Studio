@@ -1,5 +1,11 @@
 # Manim Studio Rust 2.0.0-alpha.3 本机验收
 
+## Windows x64 界面对照
+
+使用同一套生产前端，在无头 Chromium 中代入两种平台标识和相同的项目数据。验证宽度为 1320、740、600，依次切换项目、归档、回收站，搜索空结果，打开示例工程。对比项目卡片、工具栏、工作区、预览和时间线，检查窗口按钮未与编辑工具重叠。此测试不涉及 Windows 原生字体、DPI、WebView2 或真实渲染器。
+
+复测时先构建前端，安装 playwright-core 并设置 SHELL_CHROME 为 Chromium 无头程序。在本地用 `python -m http.server 16391 --bind 127.0.0.1 --directory dist` 提供静态资源，再执行 `node tests/layout-parity.cjs`。Windows 原生入口检查见 [WINDOWS.md](WINDOWS.md)。
+
 ## 2026-12-30 项目库与自动渲染
 
 隐藏窗口测试覆盖五种界面语言和 1320、740 两档宽度。简中「新建项目」实测 108 × 32，卡片圆角 2 像素。标题栏高 44 点，下沿内绘 1 点 #303030 分隔线。核对分屏与缩放时的控件坐标。未切换前台。

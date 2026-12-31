@@ -1573,7 +1573,7 @@ button { color: inherit; }
 .parameter-annotation-editor>div{display:flex;justify-content:flex-end;gap:8px}
 
 /* Native macOS traffic lights occupy the leading edge of the draggable header. */
-:root[data-platform="darwin"] .titlebar {
+:root:is([data-platform="darwin"],[data-platform="win32"]) .titlebar {
   height: 44px;
   min-height: 44px;
   padding: 0 12px 0 86px;
@@ -1584,14 +1584,14 @@ button { color: inherit; }
   user-select: none;
   -webkit-user-select: none;
 }
-:root[data-platform="darwin"] .brand { min-width: 0; flex-shrink: 1; }
-:root[data-platform="darwin"] .brand > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root[data-platform="darwin"] .titlebar-actions { flex-shrink: 0; }
-:root[data-platform="darwin"] { font-family: var(--studio-ui-font, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif); }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .brand { min-width: 0; flex-shrink: 1; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .brand > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .titlebar-actions { flex-shrink: 0; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) { font-family: var(--studio-ui-font, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif); }
 
 /* Keyboard and motion preferences remain visible in the dense editing workspace. */
-:root[data-platform="darwin"] button:focus-visible,
-:root[data-platform="darwin"] [role="button"]:focus-visible {
+:root:is([data-platform="darwin"],[data-platform="win32"]) button:focus-visible,
+:root:is([data-platform="darwin"],[data-platform="win32"]) [role="button"]:focus-visible {
   outline: 2px solid #67b8eb;
   outline-offset: -2px;
 }
@@ -1602,28 +1602,28 @@ button { color: inherit; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
-:root[data-platform="darwin"] .app-shell { grid-template-rows: auto minmax(0,1fr) auto auto 0px; }
-:root[data-platform="darwin"] .app-shell.preview-focus-mode { grid-template-rows: auto minmax(0,1fr); }
-:root[data-platform="darwin"] .modal-backdrop > :not(.shortcuts-dialog) {
+:root:is([data-platform="darwin"],[data-platform="win32"]) .app-shell { grid-template-rows: auto minmax(0,1fr) auto auto 0px; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .app-shell.preview-focus-mode { grid-template-rows: auto minmax(0,1fr); }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .modal-backdrop > :not(.shortcuts-dialog) {
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
 }
 /* Let the toolbar reserve the space it uses, including multi-scene projects. */
-:root[data-platform="darwin"] .preview-panel { grid-template-rows:auto minmax(0,1fr); }
-:root[data-platform="darwin"] .preview-heading { height:auto; min-height:35px; padding-block:4px; }
-:root[data-platform="darwin"] .preview-heading .preview-tools {
+:root:is([data-platform="darwin"],[data-platform="win32"]) .preview-panel { grid-template-rows:auto minmax(0,1fr); }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .preview-heading { height:auto; min-height:35px; padding-block:4px; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .preview-heading .preview-tools {
   flex:0 1 auto; flex-wrap:wrap; justify-content:flex-end; row-gap:4px;
 }
-:root[data-platform="darwin"] .preview-tools select { max-width:min(120px,100%); }
-:root[data-platform="darwin"] .preview-quality { width:78px; gap:4px; padding-inline:6px; }
-:root[data-platform="darwin"] .preview-focus-mode .viewport-slot { padding-inline:10px; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .preview-tools select { max-width:min(120px,100%); }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .preview-quality { width:78px; gap:4px; padding-inline:6px; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .preview-focus-mode .viewport-slot { padding-inline:10px; }
 @container preview-pane (max-width: 240px) {
-  :root[data-platform="darwin"] .preview-heading { padding-inline:4px; }
-  :root[data-platform="darwin"] .preview-heading .preview-tools { column-gap:4px; }
+  :root:is([data-platform="darwin"],[data-platform="win32"]) .preview-heading { padding-inline:4px; }
+  :root:is([data-platform="darwin"],[data-platform="win32"]) .preview-heading .preview-tools { column-gap:4px; }
 }
 @container preview-pane (max-width: 118px) {
-  :root[data-platform="darwin"] .preview-heading .preview-tools {
+  :root:is([data-platform="darwin"],[data-platform="win32"]) .preview-heading .preview-tools {
     flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto;
   }
 }
@@ -1654,8 +1654,8 @@ button { color: inherit; }
 .mac-live-preview { pointer-events: auto; }
 
 /* Let the timeline toolbar grow when a Mac window is tiled or text is enlarged. */
-:root[data-platform="darwin"] .blender-timeline { grid-template-rows: auto minmax(0,1fr); }
-:root[data-platform="darwin"] .blender-timeline-header {
+:root:is([data-platform="darwin"],[data-platform="win32"]) .blender-timeline { grid-template-rows: auto minmax(0,1fr); }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .blender-timeline-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1664,12 +1664,12 @@ button { color: inherit; }
   padding: 4px 30px 4px 8px;
   gap: 4px;
 }
-:root[data-platform="darwin"] .timeline-header-left { flex: 1 1 auto; }
-:root[data-platform="darwin"] .timeline-header-right { flex: 1 1 auto; overflow: visible; padding-right: 0; }
-:root[data-platform="darwin"] .timeline-playback { flex: 0 0 auto; }
-:root[data-platform="darwin"] .timeline-panel { container-type: inline-size; container-name: timeline-pane; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .timeline-header-left { flex: 1 1 auto; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .timeline-header-right { flex: 1 1 auto; overflow: visible; padding-right: 0; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .timeline-playback { flex: 0 0 auto; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .timeline-panel { container-type: inline-size; container-name: timeline-pane; }
 @container timeline-pane (max-width: 840px) {
-  :root[data-platform="darwin"] .timeline-header-right { flex-basis: 100%; }
+  :root:is([data-platform="darwin"],[data-platform="win32"]) .timeline-header-right { flex-basis: 100%; }
 }
 
 .mac-camera-gizmo { width: 66px; height: 66px; filter: drop-shadow(0 2px 5px rgba(0,0,0,.55)); }
@@ -1677,7 +1677,7 @@ button { color: inherit; }
 .mac-camera-gizmo button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* The reset target shares the SVG origin and stays above focused endpoints. */
-:root[data-platform="darwin"] .viewport { container:mac-frame / size; }
+:root:is([data-platform="darwin"],[data-platform="win32"]) .viewport { container:mac-frame / size; }
 @container mac-frame (height < 82px) {
   .mac-camera-gizmo {
     top:3px; right:3px; transform-origin:top right;
@@ -1782,13 +1782,13 @@ html:lang(en) .settings-dialog .store-key-actions button {min-width:115px}
 /* WKWebView can deliver ResizeObserver callbacks after a focus transition.
    Fit the canvas to the current dock during layout, including the first paint.
    Both axes reference the slot content box, not the previous frame size. */
-:root[data-platform="darwin"] .viewport-slot {
+:root:is([data-platform="darwin"],[data-platform="win32"]) .viewport-slot {
   container: frame-slot / size;
   padding: 10px;
   grid-template-columns: minmax(0,1fr);
   grid-template-rows: minmax(0,1fr);
 }
-:root[data-platform="darwin"] .viewport-slot > .viewport {
+:root:is([data-platform="darwin"],[data-platform="win32"]) .viewport-slot > .viewport {
   --frame-width: calc(100cqw - var(--palette-space, 0px));
   width: max(1px, min(var(--frame-width), calc(100cqh * 16 / 9)));
   height: max(1px, min(100cqh, calc(var(--frame-width) * 9 / 16)));
@@ -1805,3 +1805,13 @@ html:lang(en) .settings-dialog .store-key-actions button {min-width:115px}
   .annotation-palette header { padding-inline:5px; }
   .annotation-palette header > div { min-width:0; overflow:hidden; white-space:nowrap; }
 }
+
+/* The editor grid and toolbar are shared. Only caption controls differ. */
+:root[data-platform="win32"] .titlebar {padding:0 0 0 6px;gap:6px}
+:root[data-platform="win32"] .brand {margin-right:auto}
+.win-controls {display:flex;align-self:stretch;flex:none}
+.win-controls button,.win-menu {display:grid;place-items:center;width:42px;border:0;background:transparent;color:#ccc}
+.win-menu {width:30px;height:30px;flex:none}
+.win-controls button:hover,.win-menu:hover {background:#333;color:#fff}
+.win-controls button:last-child:hover {background:#c42b1c}
+@media(max-width:700px){.win-controls button{width:34px}}

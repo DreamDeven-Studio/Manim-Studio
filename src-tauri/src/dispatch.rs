@@ -127,10 +127,14 @@ impl Studio {
             )?))),
             "list-exports" => self.exports(&self.project()?),
             "get-last-frame" => Ok(json!(self.poster(&self.project()?))),
-            "open-project" => Ok(json!(Command::new("/usr/bin/open")
-                .arg(self.project()?)
-                .status()?
-                .success())),
+            "open-project" => Ok(json!(Command::new(if cfg!(windows) {
+                "explorer.exe"
+            } else {
+                "/usr/bin/open"
+            })
+            .arg(self.project()?)
+            .status()?
+            .success())),
             "open-export" => {
                 let p = Path::new(text(x)).canonicalize()?;
                 if !p.starts_with(self.project()?.join(".studio-exports").canonicalize()?)
@@ -142,11 +146,15 @@ impl Studio {
                 {
                     return Ok(json!(false));
                 }
-                Ok(json!(Command::new("/usr/bin/open")
-                    .arg("-R")
-                    .arg(p)
-                    .status()?
-                    .success()))
+                Ok(json!(Command::new(if cfg!(windows) {
+                    "explorer.exe"
+                } else {
+                    "/usr/bin/open"
+                })
+                .arg(if cfg!(windows) { "/select," } else { "-R" })
+                .arg(p)
+                .status()?
+                .success()))
             }
             "scene-duration" => self.helper("scene_duration.py", x),
             "plan-object-deletion" => self.helper(

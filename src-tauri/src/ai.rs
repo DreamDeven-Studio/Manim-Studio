@@ -1,5 +1,8 @@
 //! Generation is detached from playback. Only explicit review writes scene.py.
 use super::*;
+#[cfg(windows)]
+use crate::windows::{delete_generic_password, get_generic_password, set_generic_password};
+#[cfg(target_os = "macos")]
 use security_framework::passwords::{
     delete_generic_password, get_generic_password, set_generic_password,
 };
@@ -129,7 +132,7 @@ fn model(config: &V, prompt: &str, token: &Cancel, check: bool) -> Res<String> {
     } else if truth(&config["apiKeyConfigured"]) {
         String::from_utf8(
             get_generic_password(SERVICE, &hash(&base))
-                .map_err(|_| "钥匙串中没有可用的密钥，请在设置中重新保存。")?,
+                .map_err(|_| "系统凭据中没有可用的密钥，请在设置中重新保存。")?,
         )?
     } else {
         String::new()
@@ -271,6 +274,9 @@ impl Studio {
             if truth(&data["clearKey"]) {
                 if ids.iter().any(|item| item == &id) {
                     if let Err(e) = delete_generic_password(SERVICE, &id) {
+                        #[cfg(windows)]
+                        return Err(e.into());
+                        #[cfg(target_os = "macos")]
                         if e.code() != -25300 {
                             return Err(e.into());
                         }

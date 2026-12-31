@@ -137,7 +137,8 @@ async function start(){
   await host.event.listen('studio',({payload:[key,data]})=>emit(key.replace(/^studio:/,''),data));
   const lang=await invoke('language',null,navigator.languages);
   Object.assign(window,{
-    studioPlatform:'darwin',studioStore:false,studioLocalMode:true,studio:methods,
+    studioWindowAction:(action:string)=>invoke('window-action',action),
+    studioPlatform:navigator.userAgent.includes('Windows')?'win32':'darwin',studioStore:false,studioLocalMode:true,studio:methods,
     studioLanguage:{initial:lang.language,select:(choice?:string)=>invoke('language',choice,navigator.languages)},
     studioMacPreview:{subscribe:(cb:Handler)=>on('mac-preview-frame',cb),acknowledge:(run:string,seq:number)=>invoke('mac-ack',run,seq),input},
     studioMenu:{subscribe:(cb:Handler)=>on('menu-command',cb),update:(state:any)=>invoke('menu-state',state)},

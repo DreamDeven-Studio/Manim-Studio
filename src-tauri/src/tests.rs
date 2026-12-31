@@ -145,13 +145,20 @@ fn live_camera() -> Res<()> {
     s.stop_live();
     test?;
     assert_eq!(live_pids.len(), 1);
-    let probe = std::process::Command::new("/bin/ps")
-        .args(["-p", &live_pids[0].to_string(), "-o", "pid="])
-        .output()?;
-    assert!(
-        probe.stdout.is_empty(),
-        "the stopped renderer is still alive"
-    );
+    #[cfg(unix)]
+    {
+        let probe = std::process::Command::new("/bin/ps")
+            .args(["-p", &live_pids[0].to_string(), "-o", "pid="])
+            .output()?;
+        assert!(
+            probe.stdout.is_empty(),
+            "the stopped renderer is still alive"
+        );
+    }
+    #[cfg(windows)]
+    assert!(crate::windows::sample(live_pids.into_iter())
+        .unwrap()
+        .is_empty());
     let url = s.dispatch("get-last-frame", &json!([]))?;
     let image = s
         .media
@@ -710,7 +717,10 @@ fn cancelling_export_is_atomic() -> Res<()> {
 
 #[test]
 fn grouped_import_and_rollback() -> Res<()> {
+    #[cfg(unix)]
     use std::os::unix::fs::symlink;
+    #[cfg(windows)]
+    use std::os::windows::fs::symlink_dir as symlink;
     let (_tmp, s, _) = fixture();
     let old = tempfile::tempdir()?;
     let code=b"from manimlib import *\nclass MainScene(Scene):\n    def construct(self):\n        pass\n";

@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#[cfg(target_os = "macos")]
 mod tiling;
 use manim_studio_rs::{Res, Studio};
 use serde_json::{json, Value as V};
@@ -37,6 +39,7 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
             .accelerator(acc)
             .build(app)
     };
+    #[cfg(target_os = "macos")]
     let main = SubmenuBuilder::new(app, "Manim Studio Rust")
         .about_with_text(tr("关于 Manim Studio"), None)
         .separator()
@@ -50,6 +53,12 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .show_all_with_text(tr("显示全部"))
         .separator()
         .item(&item("quitStudio", "退出 Manim Studio", "CmdOrCtrl+Q")?)
+        .build()?;
+    #[cfg(windows)]
+    let main = SubmenuBuilder::new(app, "Manim Studio")
+        .item(&item("settings", "设置…", "CmdOrCtrl+,")?)
+        .text("openShortcuts", tr("快捷键设置…"))
+        .text("quitStudio", tr("退出 Manim Studio"))
         .build()?;
     let file = SubmenuBuilder::new(app, tr("文件"))
         .item(&item("newProject", "新建项目…", "CmdOrCtrl+N")?)
@@ -75,6 +84,7 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .separator()
         .close_window_with_text(tr("关闭窗口"))
         .build()?;
+    #[cfg(target_os = "macos")]
     let speech = SubmenuBuilder::new(app, tr("语音"))
         .text("startSpeaking", tr("开始朗读"))
         .text("stopSpeaking", tr("停止朗读"))
@@ -86,10 +96,10 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .cut_with_text(tr("剪切"))
         .copy_with_text(tr("复制"))
         .paste_with_text(tr("粘贴"))
-        .select_all_with_text(tr("全选"))
-        .separator()
-        .item(&speech)
-        .build()?;
+        .select_all_with_text(tr("全选"));
+    #[cfg(target_os = "macos")]
+    let edit = edit.separator().item(&speech);
+    let edit = edit.build()?;
     let view = SubmenuBuilder::new(app, tr("视图"))
         .text("toggleTimeline", tr("显示 / 隐藏时间线"))
         .text("toggleConsole", tr("显示 / 隐藏运行日志"))
@@ -112,10 +122,12 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
         .build()?;
     let window = SubmenuBuilder::new(app, tr("窗口"))
         .minimize_with_text(tr("最小化"))
-        .maximize_with_text(tr("缩放窗口"))
+        .maximize_with_text(tr("缩放窗口"));
+    #[cfg(target_os = "macos")]
+    let window = window
         .separator()
-        .bring_all_to_front_with_text(tr("前置全部窗口"))
-        .build()?;
+        .bring_all_to_front_with_text(tr("前置全部窗口"));
+    let window = window.build()?;
     let help = SubmenuBuilder::new(app, tr("帮助"))
         .text("shortcutHelp", tr("快捷键设置…"))
         .text("docs", tr("ManimGL 使用文档"))
@@ -126,9 +138,15 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
             .items(&[&main, &file, &edit, &view, &animation, &window, &help])
             .build()?,
     )?;
+    #[cfg(windows)]
+    if let Some(w) = app.get_webview_window("main") {
+        w.hide_menu()?;
+    }
     // AppKit inserts the system tiling commands and their Fn-Control
     // equivalents into this specific submenu. Rebind on language changes.
+    #[cfg(target_os = "macos")]
     window.set_as_windows_menu_for_nsapp()?;
+    #[cfg(target_os = "macos")]
     help.set_as_help_menu_for_nsapp()?;
     Ok(())
 }
@@ -157,7 +175,10 @@ fn request_close(w: &WebviewWindow) {
             ))
             .show();
         match result {
-            MessageDialogResult::Custom(ref s) if s == "保存" => {
+            MessageDialogResult::Yes | MessageDialogResult::Custom(_)
+                if result == MessageDialogResult::Yes
+                    || result == MessageDialogResult::Custom("保存".into()) =>
+            {
                 let id = uuid::Uuid::new_v4().to_string();
                 *d.closing.lock().unwrap() = Some(id.clone());
                 let _ = w.emit("studio", ("close-save", id));
@@ -173,6 +194,7 @@ fn request_close(w: &WebviewWindow) {
 }
 // Read the actual AppKit menu and geometry without activating a window
 // or forwarding synthetic shortcuts to the user's desktop.
+#[cfg(target_os = "macos")]
 #[tauri::command]
 fn inspect_window(
     window: WebviewWindow,
@@ -247,9 +269,7 @@ async fn dispatch(
     op: String,
     args: V,
 ) -> Result<V, String> {
-    let trusted = window
-        .url()
-        .is_ok_and(|u| u.scheme() == "tauri" && u.host_str() == Some("localhost"));
+    let trusted = window.url().is_ok_and(|u| editor_origin(&u));
     if !trusted || window.label() != "main" || !args.is_array() {
         return Err("无效的请求。".into());
     }
@@ -257,6 +277,19 @@ async fn dispatch(
     let ok = json!({"ok":true});
     let x = &args[0];
     match op.as_str() {
+        #[cfg(windows)]
+        "window-action" => {
+            let result = match x.as_str() {
+                Some("minimize") => window.minimize(),
+                Some("maximize") if window.is_maximized().unwrap_or(false) => window.unmaximize(),
+                Some("maximize") => window.maximize(),
+                Some("close") => window.close(),
+                Some("menu") => window.popup_menu(&window.menu().ok_or("菜单尚未就绪")?),
+                _ => return Err("无效窗口操作".into()),
+            };
+            result.map_err(|e| e.to_string())?;
+            return Ok(ok);
+        }
         "qa-resize" if doc.qa => {
             let width = x.as_u64().unwrap_or(1320).clamp(600, 1470);
             let height = args[1].as_u64().unwrap_or(820).clamp(360, 900);
@@ -442,14 +475,32 @@ async fn dispatch(
         }
     }
 }
+#[cfg(windows)]
+#[tauri::command]
+fn inspect_window() -> Result<V, String> {
+    Err("AppKit only".into())
+}
+fn editor_origin(url: &url::Url) -> bool {
+    url.port().is_none()
+        && (if cfg!(windows) {
+            url.scheme() == "http" && url.host_str() == Some("tauri.localhost")
+        } else {
+            url.scheme() == "tauri" && url.host_str() == Some("localhost")
+        })
+}
 fn main() -> Res<()> {
     let qa = std::env::args().any(|s| s == "--background-check");
     let temp = if qa { Some(tempfile::tempdir()?) } else { None };
     let home = if let Some(dir) = &temp {
         dir.path().to_owned()
     } else {
-        PathBuf::from(std::env::var_os("HOME").ok_or("缺少用户目录")?)
-            .join("Library/Application Support/Manim Studio Rust")
+        #[cfg(windows)]
+        let path = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("缺少用户目录")?)
+            .join("Manim Studio Rust");
+        #[cfg(target_os = "macos")]
+        let path = PathBuf::from(std::env::var_os("HOME").ok_or("缺少用户目录")?)
+            .join("Library/Application Support/Manim Studio Rust");
+        path
     };
     std::fs::create_dir_all(&home)?;
     let lock = std::fs::File::create(home.join(".session"))?;
@@ -457,18 +508,24 @@ fn main() -> Res<()> {
         return Err("Rust 版正在运行。".into());
     }
     let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    {
+        context.config_mut().app.windows[0].decorations = false;
+    }
     if qa {
         context.config_mut().app.windows[0].incognito = true;
         context.config_mut().app.windows[0].background_throttling =
             Some(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
     }
-    let mut app = tauri::Builder::default()
-        .activate_ignoring_other_apps(false)
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.activate_ignoring_other_apps(false);
+    #[allow(unused_mut)]
+    let mut app = builder
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("local-editor")
                 .on_navigation(|_, url| {
-                    url.scheme() == "tauri"
-                        && url.host_str() == Some("localhost")
+                    editor_origin(url)
                         && matches!(
                             url.path(),
                             "" | "/" | "/index.html" | "/add_menu.html" | "/floating_menu.html"
@@ -517,6 +574,7 @@ fn main() -> Res<()> {
             app.manage(s);
             let w = app.get_webview_window("main").ok_or("缺少窗口")?;
             w.set_zoom(zoom)?;
+            #[cfg(target_os = "macos")]
             tiling::install(&w)?;
             let window = w.clone();
             w.on_window_event(move |event| {
@@ -553,6 +611,7 @@ fn main() -> Res<()> {
                 return;
             }
             match key {
+                #[cfg(target_os = "macos")]
                 "startSpeaking" | "stopSpeaking" => {
                     let start = key == "startSpeaking";
                     let _ = app.run_on_main_thread(move || {
@@ -583,9 +642,13 @@ fn main() -> Res<()> {
                     let _ = w.close();
                 }
                 "docs" => {
-                    let _ = std::process::Command::new("/usr/bin/open")
-                        .arg("https://3b1b.github.io/manim/")
-                        .spawn();
+                    let _ = std::process::Command::new(if cfg!(windows) {
+                        "explorer.exe"
+                    } else {
+                        "/usr/bin/open"
+                    })
+                    .arg("https://3b1b.github.io/manim/")
+                    .spawn();
                 }
                 "setup" => {
                     let _ = w.emit("studio", ("runtime-open", V::Null));
@@ -603,6 +666,7 @@ fn main() -> Res<()> {
         })
         .build(context)?;
     if qa {
+        #[cfg(target_os = "macos")]
         app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
     }
     app.run(move |app, event| {

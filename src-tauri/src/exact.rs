@@ -3,7 +3,6 @@
 use super::*;
 use std::{
     io::Write,
-    os::unix::net::UnixStream,
     process::Child,
     thread,
     time::{Duration, Instant},
@@ -31,7 +30,7 @@ struct Task {
 }
 struct Renderer {
     child: Child,
-    socket: UnixStream,
+    socket: worker::FrameStream,
     project: PathBuf,
 }
 impl Drop for Renderer {

@@ -153,7 +153,16 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::os::unix::fs::symlink;
+    #[cfg(windows)]
+    fn symlink(src: &Path, dst: impl AsRef<Path>) -> std::io::Result<()> {
+        if src.is_dir() {
+            std::os::windows::fs::symlink_dir(src, dst)
+        } else {
+            std::os::windows::fs::symlink_file(src, dst)
+        }
+    }
     #[test]
     fn bounded_cleanup() -> Res<()> {
         let tmp = tempfile::tempdir()?;

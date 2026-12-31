@@ -14,6 +14,22 @@
  try {
    await wait(()=>all('.project-card').length===8);
    const host=window.studio;
+   if(window.studioPlatform==='win32'){
+     await window.studioLanguage.select('zh-Hans');
+     await wait(()=>document.documentElement.lang==='zh-Hans');
+     for(const width of [1320,740,600]){
+       await call('qa-resize',width);
+       await sleep(350);
+       const bar=rect($('.titlebar')),create=rect($('.project-hero-actions .primary-action'));
+       check(bar[3]===44 && rect($('.project-home'))[1]===44,'unified title');
+       check(create[2]===108 && create[3]===32,'create project size');
+       check(getComputedStyle($('.project-card')).borderRadius==='2px','card radius');
+       check(all('.win-controls button').length===3,'caption controls');
+       check(!$('.light-indicator'),'render badge');
+     }
+     await report({done:true,ok:!errors.length,errors});
+     return;
+   }
    host.onProxyStatus(state=>{void report({proxy:state.status,info:state.message})});
    for(const type of ['loadedmetadata','canplay','error','stalled']){
      document.addEventListener(type,e=>{

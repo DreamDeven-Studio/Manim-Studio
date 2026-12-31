@@ -2,7 +2,6 @@ use super::*;
 use std::{
     collections::HashMap,
     io::{BufRead, BufReader, Read},
-    os::unix::process::CommandExt,
     process::{Child, Command, ExitStatus, Stdio},
     sync::OnceLock,
     thread,
@@ -106,6 +105,13 @@ impl Jobs {
         self.0.lock().unwrap().contains_key(name)
     }
 }
+#[cfg(windows)]
+pub use crate::windows::{binary, locate, FrameStream};
+#[cfg(windows)]
+use crate::windows::{physical_memory, sample, swapped_bytes, WorkerCommand};
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
+#[cfg(target_os = "macos")]
 pub fn locate(exe: &str) -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     [
@@ -155,6 +161,9 @@ pub fn kill(child: &mut Child) {
     if child.try_wait().ok().flatten().is_none() {
         // All managed workers are leaders of private process groups. Stop
         // the associated encoders as well, never the editor's group.
+        #[cfg(windows)]
+        crate::windows::kill_tree(child.id());
+        #[cfg(target_os = "macos")]
         unsafe {
             if libc::getpgid(child.id() as _) == child.id() as i32 {
                 libc::kill(-(child.id() as i32), libc::SIGKILL);
@@ -216,6 +225,16 @@ pub fn capture(cmd: &mut Command, input: Vec<u8>, token: &Cancel, limit: u64) ->
     Ok(result)
 }
 impl Studio {
+    #[cfg(windows)]
+    pub(super) fn python(&self) -> Option<PathBuf> {
+        let root = std::env::var_os("MANIM_STUDIO_RUNTIME_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.home.join("runtime"));
+        let env = root.join("venv");
+        let py = env.join("Scripts/python.exe");
+        (py.is_file() && env.join("Lib/site-packages/manimlib").is_dir()).then_some(py)
+    }
+    #[cfg(target_os = "macos")]
     pub(super) fn python(&self) -> Option<PathBuf> {
         let support = PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support");
         let paths = [
@@ -332,7 +351,7 @@ impl Studio {
             &mut c,
             &json!({"projectName":self.active(),"projectPath":self.project().ok(),"uiFontCss":css,
             "runtimeReady":python.is_some(),"latexReady":locate("latex").is_some()&&locate("dvisvgm").is_some(),
-            "manimglPath":python.and_then(|p|p.parent().map(|p|p.join("manimgl"))),"codexPath":locate("codex"),"candidate":false}),
+            "manimglPath":python.and_then(|p|p.parent().map(|p|p.join(if cfg!(windows){"manimgl.exe"}else{"manimgl"}))),"codexPath":locate("codex"),"candidate":false}),
         );
         c
     }
@@ -349,9 +368,9 @@ impl Studio {
             .into_iter()
             .filter(|s| locate(s).is_none())
             .collect();
-        json!({"supported":true,"state":if ready{"ready"}else{"missing"},"missing":missing,"optionalMissing":optional,"components":["ManimGL","Python 3.11","ModernGL","Pango"],"id":"mac-runtime",
-            "location":self.python().unwrap_or_else(||self.home.join("runtime")),"available":self.python().is_none()&&["python3.11","ffmpeg","ffprobe","pkg-config"].iter().all(|tool|locate(tool).is_some()),
-            "size":0,"unpackedSize":0,"message":if ready{"动画环境已就绪"}else{"需要 Python 3.11、Pango、pkg-config 和 FFmpeg。请准备依赖后安装运行库。"}})
+        json!({"supported":true,"state":if ready{"ready"}else{"missing"},"missing":missing,"optionalMissing":optional,"components":["ManimGL","Python 3.11","ModernGL","Pango"],"id":if cfg!(windows){"windows-runtime"}else{"mac-runtime"},
+            "location":self.python().unwrap_or_else(||self.home.join("runtime")),"available":self.python().is_none()&&["python3.11","ffmpeg","ffprobe","pkg-config"].iter().filter(|t|!cfg!(windows)||**t!="pkg-config").all(|tool|locate(tool).is_some()),
+            "size":0,"unpackedSize":0,"message":if ready{"动画环境已就绪"}else if cfg!(windows){"请安装 Python 3.11 和 FFmpeg（含 FFprobe），再准备运行环境。"}else{"需要 Python 3.11、Pango、pkg-config 和 FFmpeg。请准备依赖后安装运行库。"}})
     }
     pub(super) fn install(&self) -> Res<V> {
         if self.python().is_some() {
@@ -369,9 +388,13 @@ impl Studio {
             }
             let python = locate("python3.11").ok_or("需要安装 Python 3.11")?;
             let mut cmd = Command::new(python);
-            cmd.arg(self.runtime.join("setup-mac-runtime.py"))
-                .arg("--runtime-root")
-                .arg(&root);
+            cmd.arg(self.runtime.join(if cfg!(windows) {
+                "setup-windows-runtime.py"
+            } else {
+                "setup-mac-runtime.py"
+            }))
+            .arg("--runtime-root")
+            .arg(&root);
             if let Err(e) = capture(&mut cmd, vec![], &token, 1800) {
                 if root.exists() {
                     fs::rename(
@@ -397,12 +420,15 @@ impl Studio {
         Ok(status)
     }
 }
+#[cfg(target_os = "macos")]
 use std::os::fd::AsRawFd;
-use std::os::unix::net::UnixStream;
+#[cfg(target_os = "macos")]
+pub use std::os::unix::net::UnixStream as FrameStream;
 /// IPC channel dedicated to image bytes. Standard streams remain available for
 /// arbitrary user code, progress and diagnostics.
-pub fn binary(cmd: &mut Command, var: &str) -> Res<(Child, UnixStream)> {
-    let (rx, tx) = UnixStream::pair()?;
+#[cfg(target_os = "macos")]
+pub fn binary(cmd: &mut Command, var: &str) -> Res<(Child, FrameStream)> {
+    let (rx, tx) = FrameStream::pair()?;
     let fd = tx.as_raw_fd();
     cmd.env(var, fd.to_string())
         .process_group(0)
@@ -421,7 +447,7 @@ pub fn binary(cmd: &mut Command, var: &str) -> Res<(Child, UnixStream)> {
     }
     Ok((cmd.spawn()?, rx))
 }
-pub fn packet(r: &mut UnixStream, token: &Cancel, limit: usize) -> Res<Vec<u8>> {
+pub fn packet(r: &mut FrameStream, token: &Cancel, limit: usize) -> Res<Vec<u8>> {
     let start = Instant::now();
     let mut read = |mut bytes: &mut [u8]| -> Res<()> {
         while !bytes.is_empty() {
@@ -457,6 +483,7 @@ pub fn packet(r: &mut UnixStream, token: &Cancel, limit: usize) -> Res<Vec<u8>> 
     Ok(data)
 }
 
+#[cfg(target_os = "macos")]
 fn swapped_bytes() -> Option<u64> {
     // macOS xsw_usage begins with xsu_total, xsu_avail and xsu_used.
     let mut data = [0u64; 8];
@@ -489,6 +516,7 @@ impl Monitor {
         self.roots.keys().copied().collect()
     }
 }
+#[cfg(target_os = "macos")]
 fn physical_memory() -> u64 {
     let mut memory = 0u64;
     let mut size = std::mem::size_of_val(&memory);
@@ -538,6 +566,7 @@ fn pressure(
     }
     Pressure::Clear
 }
+#[cfg(target_os = "macos")]
 fn sample() -> Option<HashMap<u32, u64>> {
     let output = Command::new("/bin/ps")
         .args(["-axo", "pgid=,rss="])
@@ -587,7 +616,10 @@ impl Studio {
                 drop(host);
                 thread::sleep(Duration::from_millis(if light { 450 } else { 1000 }));
                 let Some(host) = weak.upgrade() else { return };
+                #[cfg(target_os = "macos")]
                 let reading = sample();
+                #[cfg(windows)]
+                let reading = sample(captured.keys().copied());
                 let growth = initial
                     .zip(swapped_bytes())
                     .map_or(0, |(start, current)| current.saturating_sub(start));

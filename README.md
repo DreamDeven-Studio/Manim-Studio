@@ -1,12 +1,18 @@
 # Manim Studio Rust
 
-在 Mac 上编写、预览和导出数学动画。这个本地版本是 **2.0.0-alpha.3**，使用独立的应用标识和项目库，可以和 Manim Studio 1.x 共存。
+在 Mac 和 Windows 上编写、预览和导出数学动画。当前测试版为 **2.0.0-alpha.3**，使用独立的应用标识和项目库，可以和 Manim Studio 1.x 共存。
 
 [原版公开源码](https://github.com/DreamDeven-Studio/Manim-Studio/tree/6b220a6f5a3142ac2c2bc145b184ebd8f90563e0) · [验收记录](VALIDATION.md) · [许可证](LICENSE) · [第三方组件](THIRD_PARTY.md)
 
 ![积木运镜示例](public/starters/camera.png)
 
-## 第一次使用
+## Windows x64
+
+[下载 Windows 便携测试版](https://github.com/DreamDeven-Studio/Manim-Studio/archive/refs/heads/rust-v2-windows.zip) · [安装、运行环境与验证范围](WINDOWS.md)
+
+两端共用项目库界面、代码编辑器、时间线和预览组件。系统窗口按钮与快捷键按平台适配。本机工程各自保存。
+
+## Mac 第一次使用
 
 打开 `Manim Studio Rust.app`。本地编辑不需要 Manim Studio 账号。首次启动会建立八个可直接编辑的示例。改名、归档或删除示例后，下次启动会保留这些决定。
 

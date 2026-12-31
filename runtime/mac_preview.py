@@ -19,6 +19,8 @@ class PreviewBridge:
                     time.sleep(1)
                 os._exit(0)
             threading.Thread(target=watch_editor, daemon=True, name='preview-owner').start()
+        import studio_frame_channel
+        self.channel = studio_frame_channel
         self.fd = fd
         self.session = session
         self.scene = None
@@ -50,13 +52,13 @@ class PreviewBridge:
                 packet = struct.pack('>I', len(payload)) + payload
                 view = memoryview(packet)
                 while view:
-                    count = os.write(self.fd, view)
+                    count = self.channel.write(self.fd, view)
                     view = view[count:]
             except (OSError, ValueError) as error:
                 self.failed = True
                 print(f'MANIM_STUDIO_MAC_PREVIEW_ERROR:{error}', flush=True)
                 try:
-                    os.close(self.fd)
+                    self.channel.close(self.fd)
                 except OSError:
                     pass
                 return

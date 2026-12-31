@@ -7,6 +7,15 @@ pub(super) fn source_is_ce(source: &str) -> bool {
 }
 
 impl Studio {
+    #[cfg(windows)]
+    fn ce_python(&self) -> Option<PathBuf> {
+        let root = std::env::var_os("MANIM_STUDIO_CE_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.home.join("ce"));
+        let exe = root.join("Scripts/python.exe");
+        (exe.is_file() && root.join("Scripts/manim.exe").is_file()).then_some(exe)
+    }
+    #[cfg(target_os = "macos")]
     fn ce_python(&self) -> Option<PathBuf> {
         let mut roots = vec![
             self.home.join("ce"),
@@ -37,10 +46,10 @@ impl Studio {
                     missing.push(exe)
                 }
             }
-            let voice = locate("say");
+            let voice = locate(if cfg!(windows) { "powershell" } else { "say" });
             return Ok(
                 json!({"ok":missing.is_empty()&&voice.is_some(),"ce":{"ok":missing.is_empty(),"root":ce,"missing":missing},
-                "narration":{"ok":voice.is_some(),"root":voice,"missing":if voice.is_some(){json!([])}else{json!(["macOS 语音"])}},
+                "narration":{"ok":voice.is_some(),"root":voice,"missing":if voice.is_some(){json!([])}else{json!(["系统语音"])}},
                 "tools":{"ffmpeg":locate("ffmpeg"),"ffprobe":locate("ffprobe"),"latexBin":locate("latex")}}),
             );
         }
@@ -58,7 +67,11 @@ impl Studio {
         Ok(out)
     }
 }
-use std::{os::unix::process::CommandExt, process::Command, time::Instant};
+#[cfg(windows)]
+use crate::windows::WorkerCommand;
+#[cfg(target_os = "macos")]
+use std::os::unix::process::CommandExt;
+use std::{process::Command, time::Instant};
 use worker::{capture, Cancel};
 
 fn timecode(seconds: f64) -> String {
@@ -132,7 +145,11 @@ fn voiceover(
     let mut manifest = String::new();
     let mut srt = String::new();
     let mut cursor = 0.;
-    let saying = locate("say").ok_or("未找到本机语音合成程序。")?;
+    let saying = locate(if cfg!(windows) { "powershell" } else { "say" })
+        .ok_or("未找到本机语音合成程序。")?;
+    #[cfg(windows)]
+    let voice = std::env::var("MANIM_STUDIO_VOICE").unwrap_or_default();
+    #[cfg(target_os = "macos")]
     let voice = std::env::var("MANIM_STUDIO_VOICE").unwrap_or_else(|_| {
         if narration
             .chars()
@@ -146,11 +163,15 @@ fn voiceover(
     });
     for (idx, line) in lines.iter().enumerate() {
         progress(&format!("正在合成旁白 {}/{}", idx + 1, lines.len()));
-        let leaf = format!("line-{idx}.aiff");
+        let leaf = format!("line-{idx}.{}", if cfg!(windows) { "wav" } else { "aiff" });
         let file = work.join(&leaf);
         atomic(&work.join("line.txt"), line.as_bytes())?;
         // Always target a file. This never changes system volume or plays audio.
         let mut say = Command::new(&saying);
+        #[cfg(windows)]
+say.current_dir(work).env("STUDIO_WAV",&file).env("STUDIO_VOICE",&voice)
+ .args(["-NoProfile","-NonInteractive","-Command",r#"$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Speech;$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;try{if($env:STUDIO_VOICE){$s.SelectVoice($env:STUDIO_VOICE)};$s.SetOutputToWaveFile($env:STUDIO_WAV);$s.Speak([IO.File]::ReadAllText((Resolve-Path 'line.txt').Path))}finally{$s.Dispose()}"#]);
+        #[cfg(target_os = "macos")]
         say.current_dir(work)
             .arg("-o")
             .arg(&file)

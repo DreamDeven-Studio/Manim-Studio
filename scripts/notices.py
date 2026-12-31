@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
-arch = subprocess.check_output(["rustc", "-vV"], text=True).split("host: ")[1].splitlines()[0]
+arch = sys.argv[2] if len(sys.argv)>2 else subprocess.check_output(["rustc", "-vV"], text=True).split("host: ")[1].splitlines()[0]
 meta = json.loads(subprocess.check_output([
     "cargo", "metadata", "--format-version", "1", "--locked", "--offline",
     "--filter-platform", arch, "--manifest-path", str(root / "src-tauri/Cargo.toml")

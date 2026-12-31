@@ -24,7 +24,11 @@ struct Item {
 }
 impl Item {
     fn url(&self) -> String {
-        format!("studio-preview://localhost/{}", self.id)
+        if cfg!(windows) {
+            format!("http://studio-preview.localhost/{}", self.id)
+        } else {
+            format!("studio-preview://localhost/{}", self.id)
+        }
     }
     fn cost(&self) -> u64 {
         if matches!(self.data, Origin::Bytes(_)) {

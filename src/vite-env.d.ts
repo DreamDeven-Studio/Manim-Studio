@@ -336,7 +336,7 @@ declare global {
     onExportHistory(callback: (history: ExportRecord[]) => void): () => void;
   }
 
-  interface Window { studioLanguage: {initial:string; select(choice?:string):Promise<{language:string;choice:string}>}; studioMacPreview: import("./useMacPreview").MacPreviewAPI; studioDocument: { update(state: { dirty: boolean; busy: boolean; name: string }): void; onCloseSave(callback: () => Promise<{ ok: boolean }>): () => void }; studioPlatform: string; studioMenu: { update(state: { studio: boolean; blocked: boolean; shortcuts: Record<string, string> }): void; subscribe(callback: (command: string) => void): () => void }; studio: StudioAPI; studioLocalMode: boolean; studioStore?: boolean; }
+  interface Window { studioLanguage: {initial:string; select(choice?:string):Promise<{language:string;choice:string}>}; studioMacPreview: import("./useMacPreview").MacPreviewAPI; studioDocument: { update(state: { dirty: boolean; busy: boolean; name: string }): void; onCloseSave(callback: () => Promise<{ ok: boolean }>): () => void }; studioPlatform: string; studioWindowAction(action:"menu"|"minimize"|"maximize"|"close"):Promise<void>; studioMenu: { update(state: { studio: boolean; blocked: boolean; shortcuts: Record<string, string> }): void; subscribe(callback: (command: string) => void): () => void }; studio: StudioAPI; studioLocalMode: boolean; studioStore?: boolean; }
 }
 
 export {};

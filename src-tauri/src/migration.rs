@@ -2,7 +2,7 @@
 //! Preserve project metadata. A receipt for the original folder prevents a
 //! repeated batch from overwriting edits or making duplicate active copies.
 use super::*;
-use std::{collections::BTreeSet, ffi::CString, os::unix::ffi::OsStrExt};
+use std::collections::BTreeSet;
 
 pub(super) struct Copy {
     source: PathBuf,
@@ -22,16 +22,20 @@ pub(super) fn copy_file(from: &Path, to: &Path) -> Res<()> {
     if to.try_exists()? || to.is_symlink() {
         return Err("目标文件已存在，复制已停止。".into());
     }
-    let src = CString::new(from.as_os_str().as_bytes())?;
-    let dst = CString::new(to.as_os_str().as_bytes())?;
-    // CLONE_NOFOLLOW from sys/clonefile.h.
-    const CLONE_NOFOLLOW: u32 = 0x0001;
-    // SAFETY: Both paths are NUL-terminated and live through the system call.
-    if unsafe { libc::clonefile(src.as_ptr(), dst.as_ptr(), CLONE_NOFOLLOW) } == 0 {
-        if to.is_symlink() {
-            return Err("已跳过符号链接。".into());
+    #[cfg(target_os = "macos")]
+    {
+        use std::{ffi::CString, os::unix::ffi::OsStrExt};
+        let src = CString::new(from.as_os_str().as_bytes())?;
+        let dst = CString::new(to.as_os_str().as_bytes())?;
+        // CLONE_NOFOLLOW from sys/clonefile.h.
+        const CLONE_NOFOLLOW: u32 = 0x0001;
+        // SAFETY: Both paths are NUL-terminated and live through the system call.
+        if unsafe { libc::clonefile(src.as_ptr(), dst.as_ptr(), CLONE_NOFOLLOW) } == 0 {
+            if to.is_symlink() {
+                return Err("已跳过符号链接。".into());
+            }
+            return Ok(());
         }
-        return Ok(());
     }
     let size = from.metadata()?.len();
     let parent = to.parent().ok_or("目标路径无效。")?;
@@ -60,7 +64,7 @@ fn snapshot(root: &Path) -> Res<(String, u64)> {
             }
             let kind = item.file_type()?;
             let p = item.path();
-            h.update(item.file_name().as_bytes());
+            h.update(item.file_name().as_encoded_bytes());
             if kind.is_file() {
                 let meta = item.metadata()?;
                 total = total.saturating_add(meta.len());
@@ -127,7 +131,7 @@ impl Studio {
                 continue;
             }
             name(&n)?;
-            let key = hash(source.as_os_str().as_bytes());
+            let key = hash(source.as_os_str().as_encoded_bytes());
             if known.contains(&key) {
                 skipped += 1;
                 continue;

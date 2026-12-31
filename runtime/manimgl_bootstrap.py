@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import studio_frame_channel as _channel
+_channel.connect("MANIM_STUDIO_MAC_PREVIEW_FD")
+
 import ctypes
 import gc
 from ctypes import wintypes
@@ -172,7 +175,7 @@ if sys.platform == "darwin" and (os.environ.get("MANIM_STUDIO_MAS") == "1" or os
     ManimWindow.get_monitor = _embedded_monitor
 
 _studio_mac_preview = None
-if sys.platform == "darwin" and os.environ.get("MANIM_STUDIO_MAC_PREVIEW_FD"):
+if os.environ.get("MANIM_STUDIO_MAC_PREVIEW_FD"):
     PreviewBridge = runpy.run_path(os.path.join(os.path.dirname(__file__), "mac_preview.py"))["PreviewBridge"]
     _studio_mac_preview = PreviewBridge(int(os.environ["MANIM_STUDIO_MAC_PREVIEW_FD"]), os.environ["MANIM_STUDIO_MAC_PREVIEW_SESSION"])
 
