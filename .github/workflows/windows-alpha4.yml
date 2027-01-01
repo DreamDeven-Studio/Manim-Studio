@@ -2,7 +2,21 @@ name: Windows installer verification
 on:
   push:
     branches: [rust-v2]
-    paths: [.github/workflows/windows-alpha4.yml]
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'runtime/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'public/**'
+      - 'package*.json'
+      - 'index.html'
+      - '*.config.*'
+      - '.gitattributes'
+      - '.github/workflows/windows-alpha4.yml'
+concurrency:
+  group: windows-verify-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -23,11 +37,29 @@ jobs:
       - run: npm ci
       - run: npm run test:ui
       - run: npm run build
+      - name: Compare editor and library geometry across platforms
+        run: |
+          npm install --no-save --ignore-scripts --package-lock=false --prefix "$env:RUNNER_TEMP/layout" playwright-core@1.66.1
+          if ($LASTEXITCODE) { throw 'Playwright dependency failed' }
+          $env:NODE_PATH = "$env:RUNNER_TEMP/layout/node_modules"
+          $env:SHELL_CHROME = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+          $server = Start-Process python -ArgumentList '-m http.server 16391 --bind 127.0.0.1 --directory dist' -PassThru
+          try {
+            for ($attempt = 1; $attempt -le 15; $attempt++) {
+              if ($server.HasExited) { throw 'Preview server quit' }
+              try { Invoke-WebRequest http://127.0.0.1:16391 -TimeoutSec 2 | Out-Null; break }
+              catch { if ($attempt -eq 15) { throw }; Start-Sleep 1 }
+            }
+            node tests/layout-parity.cjs
+            if ($LASTEXITCODE) { throw 'Cross-platform layout differs' }
+          } finally { if (!$server.HasExited) { $server.Kill() } }
       - uses: actions/cache@v4
         with:
           path: src-tauri/target
           key: win-msvc-v1-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: cargo build --locked --release --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml
+      - name: Test create, save, undo, rename, import and restore
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml --lib lifecycle -- --test-threads=1
       - run: python scripts/package-windows.py
       - name: Build NSIS installer
         run: |
@@ -40,29 +72,5 @@ jobs:
         with:
           name: windows-verified
           path: build/*-setup.exe
+          retention-days: 7
           if-no-files-found: error
-  publish:
-    needs: verify
-    if: github.repository == 'DreamDeven-Studio/Manim-Studio' && github.ref == 'refs/heads/rust-v2'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-verified
-      - name: Publish tested Windows installer
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          file=Manim-Studio-2.0.0-alpha.4-windows-x64-setup.exe
-          sha256sum "$file" > SHA256SUMS.txt
-          cat > notes.md <<'NOTES'
-          Windows 10 / 11 x64 预览版。下载下方 setup.exe 双击安装，应用与快捷方式统一显示为 Manim Studio，沿用原有项目和设置目录。建议先退出旧版再升级。
-
-          安装包未签名，需要 Microsoft Edge WebView2。GitHub Windows 环境已验证安装、开始菜单快捷方式、示例库、三档宽度界面和卸载。未覆盖个人电脑显卡、语音、系统分屏或成片渲染。动画渲染需另行安装 Python 3.11、FFmpeg 和 ManimGL。
-
-          [Windows 使用说明](https://github.com/DreamDeven-Studio/Manim-Studio/blob/v2.0.0-alpha.4/WINDOWS.md) · [Mac 上一版](https://github.com/DreamDeven-Studio/Manim-Studio/releases/tag/v2.0.0-alpha.3)
-          NOTES
-          gh release create v2.0.0-alpha.4 "$file" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Manim Studio 2.0.0-alpha.4 · Windows x64' --notes-file notes.md
