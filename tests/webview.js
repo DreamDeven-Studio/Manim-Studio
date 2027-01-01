@@ -16,9 +16,11 @@
    const host=window.studio;
    if(window.studioPlatform==='win32'){
      await window.studioLanguage.select('zh-Hans');
+     window.dispatchEvent(new Event('focus'));
      await wait(()=>document.documentElement.lang==='zh-Hans');
      for(const width of [1320,740,600]){
        await call('qa-resize',width);
+       await wait(()=>Math.abs(innerWidth-width)<3);
        await sleep(350);
        const bar=rect($('.titlebar')),create=rect($('.project-hero-actions .primary-action'));
        check(bar[3]===44 && rect($('.project-home'))[1]===44,'unified title');

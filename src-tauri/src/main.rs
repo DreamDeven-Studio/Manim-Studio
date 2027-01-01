@@ -300,6 +300,12 @@ async fn dispatch(
         }
         "qa-report" if doc.qa => {
             println!("STUDIO_QA {x}");
+            #[cfg(windows)]
+            if x["done"] == true && std::env::var_os("GITHUB_ACTIONS").is_some() {
+                if let Some(dir) = std::env::var_os("RUNNER_TEMP") {
+                    let _ = std::fs::write(PathBuf::from(dir).join("studio-qa.json"), x.to_string());
+                }
+            }
             if x["done"] == true {
                 window
                     .app_handle()
