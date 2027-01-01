@@ -1,6 +1,6 @@
 Unicode true
 Name "Manim Studio 2.0.0-alpha.4"
-OutFile "assets/Manim-Studio-2.0.0-alpha.4-windows-x64-setup.exe"
+OutFile "assets\Manim-Studio-2.0.0-alpha.4-windows-x64-setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Manim Studio Rust"
 SetCompressor /SOLID lzma
@@ -23,7 +23,7 @@ FunctionEnd
 Section
   SetShellVarContext current
   SetOutPath "$INSTDIR"
-  File /r "windows/*"
+  File /r "windows\*"
   Delete "$INSTDIR\Manim Studio Rust.exe"
   Delete "$SMPROGRAMS\Manim Studio Rust.lnk"
   Delete "$DESKTOP\Manim Studio Rust.lnk"
