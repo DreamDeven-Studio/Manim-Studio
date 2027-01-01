@@ -1,4 +1,14 @@
-# Manim Studio Rust 2.0.0-alpha.3 本机验收
+# Manim Studio 验收记录
+
+## Windows 2.0.0-alpha.4
+
+[Windows 安装包构建与验收](https://github.com/DreamDeven-Studio/Manim-Studio/actions/runs/53173894325)在独立的 Windows Server 2022 x64 环境运行。使用 Node.js 22 和 FFprobe 检查前端及示例视频，保留界面组件原始字节并验证清单，再使用 Rust MSVC 构建和 NSIS 打包。安装后核对开始菜单快捷方式和卸载项，使用临时项目库启动隐藏 WebView2 窗口，检查八个示例、标题栏、项目按钮、卡片圆角、窗口控件和渲染模式标识。卸载后确认程序、开始菜单快捷方式和卸载项已移除。
+
+日常推送到 rust-v2 的代码改动由 [Windows 自动检查](.github/workflows/windows-alpha4.yml) 验证，测试构建只保存为 Actions 产物。日常检查另含项目创建、保存、撤销、重命名、导入与恢复，以及无头浏览器平台布局对比。发布时使用通过测试的同一安装包。
+
+以上检查不验证个人电脑的系统缩放、真实窗口贴靠、显卡驱动、语音、凭据或完整视频导出。测试不需要连接个人桌面，不使用个人项目和设置。
+
+## 2.0.0-alpha.3 本机验收
 
 ## Windows x64 界面对照
 

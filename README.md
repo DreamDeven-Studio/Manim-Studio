@@ -1,6 +1,6 @@
-# Manim Studio Rust
+# Manim Studio
 
-在 Mac 和 Windows 上编写、预览和导出数学动画。当前测试版为 **2.0.0-alpha.3**，使用独立的应用标识和项目库，可以和 Manim Studio 1.x 共存。
+在 Mac 和 Windows 上编写、预览和导出数学动画。Windows 预览版为 **2.0.0-alpha.4**，Mac 公开预览版为 **2.0.0-alpha.3**，使用独立的应用标识和项目库，可以和 Manim Studio 1.x 共存。
 
 [原版公开源码](https://github.com/DreamDeven-Studio/Manim-Studio/tree/6b220a6f5a3142ac2c2bc145b184ebd8f90563e0) · [验收记录](VALIDATION.md) · [许可证](LICENSE) · [第三方组件](THIRD_PARTY.md)
 
@@ -8,7 +8,9 @@
 
 ## 下载安装
 
-[Windows x64 安装程序](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-windows-x64-setup.exe) · [Mac Apple 芯片安装镜像](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-mac-arm64.dmg) · [发布说明与校验文件](https://github.com/DreamDeven-Studio/Manim-Studio/releases/tag/v2.0.0-alpha.3)
+[Windows x64 安装程序](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.4/Manim-Studio-2.0.0-alpha.4-windows-x64-setup.exe) · [Mac Apple 芯片安装镜像](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-mac-arm64.dmg) · [Mac 发布说明与校验文件](https://github.com/DreamDeven-Studio/Manim-Studio/releases/tag/v2.0.0-alpha.3)
+
+[Windows 发布说明与校验文件](https://github.com/DreamDeven-Studio/Manim-Studio/releases/tag/v2.0.0-alpha.4)
 
 Windows 双击安装程序，按当前用户安装。[运行环境与验证范围](WINDOWS.md)。Mac 打开 DMG，将应用拖入 Applications。此预发布版未做 Windows 代码签名或 Apple 公证，系统可能提示或阻止运行。安装包包含编辑器，渲染环境需另行准备。
 
@@ -46,7 +48,7 @@ npm ci
 npm run mac:build
 ```
 
-构建产物在 `build/Manim Studio Rust.app`。传入其他目录可执行 `npm run mac:build -- /path/to/output`。构建脚本只替换同一应用标识的目标，使用本机临时签名。首次安装依赖通常需要联网。运行应用本身无需 Node.js 或 Electron。
+构建产物在 `build/Manim Studio.app`。传入其他目录可执行 `npm run mac:build -- /path/to/output`。构建脚本只替换同一应用标识的目标，使用本机临时签名。首次安装依赖通常需要联网。运行应用本身无需 Node.js 或 Electron。
 
 ### 准备渲染环境
 
