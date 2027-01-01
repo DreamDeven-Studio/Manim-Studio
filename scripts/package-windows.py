@@ -14,13 +14,13 @@ if target not in ('x86_64-pc-windows-gnu', 'x86_64-pc-windows-msvc'):
     raise SystemExit('Expected Windows x64')
 release = Path(os.getenv('CARGO_TARGET_DIR', root / 'src-tauri/target')) / target / 'release'
 version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
-out = root / 'build' / f'Manim-Studio-Rust-{version}-windows-x64.zip'
+out = root / 'build' / f'Manim-Studio-{version}-windows-x64.zip'
 out.parent.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory() as temp:
     notices = Path(temp) / 'Dependencies.txt'
     subprocess.run([sys.executable, str(root / 'scripts/notices.py'), str(notices), target], check=True)
     with ZipFile(out, 'w', compression=ZIP_DEFLATED) as archive:
-        archive.write(release / 'manim-studio-rs.exe', 'Manim Studio Rust.exe')
+        archive.write(release / 'manim-studio-rs.exe', 'Manim Studio.exe')
         loader = release / 'WebView2Loader.dll'
         if loader.exists() or target.endswith('-gnu'):
             archive.write(loader, loader.name)
@@ -32,6 +32,6 @@ with tempfile.TemporaryDirectory() as temp:
         archive.write(root / 'WINDOWS.md', 'WINDOWS.md')
 with ZipFile(out) as archive:
     assert archive.testzip() is None
-    assert archive.read('Manim Studio Rust.exe').startswith(b'MZ')
+    assert archive.read('Manim Studio.exe').startswith(b'MZ')
     assert 'runtime/studio_frame_channel.py' in archive.namelist()
 print(out.name, hashlib.sha256(out.read_bytes()).hexdigest())

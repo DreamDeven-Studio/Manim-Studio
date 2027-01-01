@@ -1,8 +1,6 @@
-# Manim Studio Rust · Windows x64 测试版
+# Manim Studio · Windows x64 测试版
 
-[Windows x64 安装程序](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.3/Manim-Studio-Rust-2.0.0-alpha.3-windows-x64-setup.exe)。双击下载的 EXE，安装后从开始菜单或桌面打开 Manim Studio Rust。卸载不会删除项目库。此测试包未签名，尚未在 Windows 真机完成安装验证。
-
-如需免安装版本，可使用[便携版](https://github.com/DreamDeven-Studio/Manim-Studio/archive/refs/heads/rust-v2-windows.zip)。只有便携版需要解压后运行 Restore.cmd。
+[Windows x64 安装程序](https://github.com/DreamDeven-Studio/Manim-Studio/releases/download/v2.0.0-alpha.4/Manim-Studio-2.0.0-alpha.4-windows-x64-setup.exe)。双击下载的 EXE，安装后从开始菜单或桌面打开 Manim Studio。卸载不会删除项目库。此测试包未签名，尚未在 Windows 真机完成安装验证。
 
 ## 首次运行
 
@@ -22,8 +20,8 @@ cargo build --locked --release --target x86_64-pc-windows-msvc --manifest-path s
 py -3.11 scripts/package-windows.py
 ```
 
-本次发布包用 Rust 的 x86_64-pc-windows-gnu 目标交叉编译，已验证程序及测试目标编译、前端测试、三档宽度的模拟平台布局和压缩包完整性。尚未在 Windows 桌面实测启动、系统缩放、凭据、语音和显卡渲染。可在解压后的应用目录用 PowerShell 运行以下隐藏窗口检查，退出码 0 表示 WebView2 在独立临时项目库中通过基本界面检查。
+安装后可在应用目录用 PowerShell 运行隐藏窗口检查。程序使用临时项目库检查示例、标题栏、卡片、窗口按钮和三档宽度，成功时返回 0。此检查不覆盖系统缩放、凭据、语音和显卡渲染。
 
 ```powershell
-(Start-Process -FilePath '.\Manim Studio Rust.exe' -ArgumentList '--background-check' -Wait -PassThru).ExitCode
+(Start-Process -FilePath '.\Manim Studio.exe' -ArgumentList '--background-check' -Wait -PassThru).ExitCode
 ```

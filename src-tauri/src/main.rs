@@ -40,7 +40,7 @@ fn menu(app: &AppHandle, lang: &str) -> tauri::Result<()> {
             .build(app)
     };
     #[cfg(target_os = "macos")]
-    let main = SubmenuBuilder::new(app, "Manim Studio Rust")
+    let main = SubmenuBuilder::new(app, "Manim Studio")
         .about_with_text(tr("关于 Manim Studio"), None)
         .separator()
         .item(&item("settings", "设置…", "CmdOrCtrl+,")?)
@@ -505,7 +505,7 @@ fn main() -> Res<()> {
     std::fs::create_dir_all(&home)?;
     let lock = std::fs::File::create(home.join(".session"))?;
     if fs2::FileExt::try_lock_exclusive(&lock).is_err() {
-        return Err("Rust 版正在运行。".into());
+        return Err("Manim Studio 正在运行。".into());
     }
     let mut context = tauri::generate_context!();
     #[cfg(windows)]

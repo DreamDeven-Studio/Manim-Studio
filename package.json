@@ -1,6 +1,6 @@
 {
   "name": "manim-studio-rust",
-  "version": "2.0.0-alpha.3",
+  "version": "2.0.0-alpha.4",
   "private": true,
   "author": "Manim Studio",
   "description": "Manim Studio — a visual animation editor for ManimGL on macOS",

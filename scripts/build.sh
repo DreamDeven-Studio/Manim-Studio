@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 root="$PWD"
 . scripts/rust-env.sh
 destination="${1:-$root/build}"
-product="Manim Studio Rust"
+product="Manim Studio"
 mkdir -p "$destination"
 app="$destination/$product.app"
 if [[ -e "$app" ]]; then

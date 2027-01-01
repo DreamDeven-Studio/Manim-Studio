@@ -2,7 +2,7 @@
 # Never activate the app or an existing document for this smoke test.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app="${1:-$PWD/build/Manim Studio Rust.app}"
+app="${1:-$PWD/build/Manim Studio.app}"
 plist="$app/Contents/Info.plist"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = studio.manim.rust
 test -f "$app/Contents/Resources/BackgroundCheck.js"
